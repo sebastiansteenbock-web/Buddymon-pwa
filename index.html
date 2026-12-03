@@ -9439,7 +9439,7 @@ function cardNameLines(n, w1, w2) {
   if (fitText(n, w1, 9) === n) return { px: 9, l: [n] };
   if (fitText(n, w1, 8) === n) return { px: 8, l: [n] };
   font(8); const W = t => ctx.measureText(t).width, out = []; let line = "";
-  n.split(" ").forEach((wd, wi) => wd.split(/(?<=-)/).forEach((pt, pi) => {
+  n.split(" ").forEach((wd, wi) => wd.split("-").map((q, qi, ar) => qi < ar.length - 1 ? q + "-" : q).filter(Boolean).forEach((pt, pi) => {
     const t = line ? line + (pi || !wi && 0 ? "" : " ") + pt : pt;
     if (line && W(t) > w2) { out.push(line); line = pt; } else line = t;
   }));
@@ -9479,7 +9479,7 @@ function drawCard(c, x, y, w, h, now, foil) {
   const t2 = tr ? c.p1.replace("Trainer · ", "") + ": " + (c.p2 || "") : (c.p2 || "–").replace(/,? ab Lv \\d+ reitbar als .*$/, ""); let p2L = wrapText(t2, iw - 8, 8);
   const bottom = y + h - pad - 17, room = bottom - yy - 3 - 14 - p1h, maxL = Math.max(1, Math.floor((room - 26 - 5) / 10));
   if (p2L.length > maxL) {   // zu lang: bis zur letzten Teilklausel kuerzen, die noch passt (ohne Punkte), sonst letzte Zeile mit ...
-    let acc = ""; for (const cl of t2.split(/(?<=[,.;:])\s+|\s+(?=·\s)/)) { const nx = acc ? acc + " " + cl : cl; if (wrapText(nx.replace(/[,.;:]$/, ""), iw - 8, 8).length > maxL) break; acc = nx; }
+    let acc = ""; for (const cl of t2.replace(/([,.;:])\s+/g, "$1\u0001").replace(/\s+(?=·\s)/g, "\u0001").split("\u0001")) { const nx = acc ? acc + " " + cl : cl; if (wrapText(nx.replace(/[,.;:]$/, ""), iw - 8, 8).length > maxL) break; acc = nx; }
     p2L = acc ? wrapText(acc.replace(/[,.;:]$/, ""), iw - 8, 8) : [...p2L.slice(0, maxL - 1), fitText(p2L.slice(maxL - 1).join(" "), iw - 8, 8)];
   }
   const p2h = 5 + 10 * p2L.length, ah = Math.min(Math.round(h * .5), room - p2h);
@@ -9547,7 +9547,7 @@ function drawCards(now) {
     const so = (c.from ? "Aus " + c.from + ". " : "") + (c.to ? "Wird " + c.to + ". " : "") + c.src + (cardAccOk(c) ? "" : ". Nur Tausch"); wrapText(so, 84, 8).slice(0, 3).forEach(l => { text(l, 148, y, "#e6e1d3", 8); y += 10; });
     y += 2; text(c.kind === "t" ? "Trainer" : "Fähigkeit", 148, y, "#d9a640", 8); y += 10;
     const mx = Math.max(2, Math.floor((233 - y) / 10)), t2 = (c.p2 || "–").replace(/,? ab Lv \\d+ reitbar als .*$/, ""); let fl = wrapText(t2, 84, 8);
-    if (fl.length > mx) { let acc = ""; for (const cl of t2.split(/(?<=[,.;:])\s+|\s+(?=·\s)/)) { const nx = acc ? acc + " " + cl : cl; if (wrapText(nx.replace(/[,.;:]$/, ""), 84, 8).length > mx) break; acc = nx; } fl = acc ? wrapText(acc.replace(/[,.;:]$/, ""), 84, 8) : fl.slice(0, mx); }
+    if (fl.length > mx) { let acc = ""; for (const cl of t2.replace(/([,.;:])\s+/g, "$1\u0001").replace(/\s+(?=·\s)/g, "\u0001").split("\u0001")) { const nx = acc ? acc + " " + cl : cl; if (wrapText(nx.replace(/[,.;:]$/, ""), 84, 8).length > mx) break; acc = nx; } fl = acc ? wrapText(acc.replace(/[,.;:]$/, ""), 84, 8) : fl.slice(0, mx); }
     fl.forEach(l => { text(l, 148, y, "#e6e1d3", 8); y += 10; });
   } else if (v === "open") {
     const P = UI.cp, i = P.i, E = CARD_ED[P.p.ed], t = now - P.t;
@@ -9625,7 +9625,7 @@ function cardsHold() {
   } else if (v === "det") {
     const c = cardBy(UI.cDet), L = cardsOf(c.ed), i = L.indexOf(c); UI.cV = "grid"; UI.cPg = Math.floor(i / CARD_PAGE); UI.cSel = 3 + (i % CARD_PAGE);
   } else if (v === "open") {
-    if (UI.cp.i < 5) { UI.cp.i = 5; UI.cp.t = performance.now(); } else { UI.cV = "hub"; UI.cSel = 2; UI.cp = null; }
+    if (UI.cp.i < 5) { cardsTap(); } else { UI.cV = "hub"; UI.cSel = 2; UI.cp = null; }   // Halten deckt die naechste Karte auf (kein Ueberspringen mehr; Android-WebView, 1.0.4)
   } else if (v === "pl") { UI.cV = "hub"; UI.cSel = 4;
   } else if (v === "print") {
     const s = UI.cSel % 4, R = UI.pr;
@@ -11523,6 +11523,8 @@ function padUp() {
 }
 pad.addEventListener("pointerdown", padDown);
 pad.addEventListener("pointerup", padUp);
+pad.addEventListener("pointercancel", () => { if (downAt && !held) { clearTimeout(holdTimer); cancelAnimationFrame(raf); ring.style.strokeDashoffset = "289"; downAt = 0; } });
+pad.addEventListener("contextmenu", e => e.preventDefault());
 pad.addEventListener("pointerleave", () => { if (downAt && !held) { clearTimeout(holdTimer); cancelAnimationFrame(raf); ring.style.strokeDashoffset = "289"; downAt = 0; } });
 pad.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.preventDefault(); });
 document.getElementById("shake").addEventListener("click", onShake);
