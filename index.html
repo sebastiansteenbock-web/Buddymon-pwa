@@ -3982,7 +3982,7 @@ const PKONTO = (() => {
   if (!A || typeof A !== "object") A = null;
   const sv = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} };
   const ok = id => !!(FIGUREN[id] && !FIGUREN_AUS.includes(id));
-  const played = () => Object.keys(FIGUREN).filter(id => ok(id) && id !== CID && (() => { try { return !!readSave(id); } catch (e) { return false; } })());
+  const played = () => Object.keys(FIGUREN).filter(id => ok(id) && id !== CID && (() => { try { const sv = readSave(id); return !!sv && ((sv.path || []).length > 1 || sv.xp > 0); } catch (e) { return false; } })());
   return {
     has: () => !!A, get: () => A,
     create: (name, done) => { A = { v: 1, name: String(name || "").trim().slice(0, 20) || "Spieler", t: Date.now(), chars: [], linked: false, done: !!done }; sv(); },
@@ -5732,7 +5732,13 @@ function bgVariant(code) {
   }
   return night && BGIMG["bgf_" + code + "_nacht"] ? "nacht" : "tag";
 }
-function bgLoop(im, off) { const w = 384, x = -(((Math.round(off) % w) + w) % w); ctx.drawImage(im, x, 0); ctx.drawImage(im, x + w, 0); }
+// BG_DY: Bild nach oben schieben, wenn die begehbare Flaeche tiefer liegt als die Bodenlinie 196 (Moewenbucht: Steg liegt ca. 22 px tiefer, Figur stand sonst am Gelaender; 3.12.). Unten wird gespiegelt aufgefuellt.
+const BG_DY = { mb: -24 };
+function bgLoop(im, off, dy) {
+  dy = dy || 0; const w = 384, x = -(((Math.round(off) % w) + w) % w);
+  ctx.drawImage(im, x, dy); ctx.drawImage(im, x + w, dy);
+  if (dy < 0) for (const xx of [x, x + w]) { ctx.save(); ctx.translate(xx, 240 + dy); ctx.scale(1, -1); ctx.drawImage(im, 0, 240 + dy, 384, -dy, 0, dy, 384, -dy); ctx.restore(); }
+}
 function drawBgImg(walking, now, inDg) {
   const code = BIOM === "bga" ? "bg" : BIOM;
   const dt = Math.max(0, Math.min(100, now - (UI.bgT || now))); UI.bgT = now;
@@ -5747,9 +5753,9 @@ function drawBgImg(walking, now, inDg) {
   const v = bgVariant(code);
   const f = bgGet("bgf_" + code + "_" + v) || bgGet("bgf_" + code + "_tag");
   if (!f) return false;
-  bgLoop(f, off * .4);
+  bgLoop(f, off * .4, BG_DY[code]);
   const n = bgGet("bgn_" + code + "_" + v) || bgGet("bgn_" + code + "_tag");
-  if (n) bgLoop(n, off);
+  if (n) bgLoop(n, off, BG_DY[code]);
   return true;
 }
 function render(now) {
@@ -13809,6 +13815,38 @@ const BD = (() => {
   return { DB: () => DB, exportB, parseB, judge, crc32, bxToStruct, bxFromStruct, bxBase, BD_LAY, st: () => ({ S, KONTO }) };
 })();
 window.BD = BD;
+// ---------- Einstellungen (Release 1.0.3, 3.12., Sebastian): Zuruecksetzen wie in der Firmware, drei Stufen, jeweils zweimal tippen (6 s) ----------
+// Konto: Truhe, Begleiter, Stall, Eier, Pets, Booster, Karten, Gaestebuch weg; Charaktere bleiben, Auswahlen auf Konto-Eintraege werden geleert (Spieler-ID, Name, Runden bleiben).
+// Charakter: nur der aktuelle Charakter beginnt von vorn, das Konto bleibt. Alles: alle Charaktere und das Konto weg, danach Charakterwahl (Name und Verknuepfungen bleiben).
+if (RELEASE) (function () {
+  const bd = document.getElementById("bdCard"), rb = document.getElementById("reset"); if (!bd || !rb) return;
+  rb.style.display = "none";
+  const sec = document.createElement("section"); sec.className = "card"; sec.setAttribute("aria-label", "Einstellungen");
+  sec.innerHTML = '<h2>Zurücksetzen</h2><p class="note">Wie in der Firmware. Jeweils zweimal tippen, um zu bestätigen.</p>'
+    + '<div class="proto"><button id="rsKonto" class="danger">Nur das Konto</button></div><p class="note">Truhe, Begleiter, Stall, Eier, Pets, Booster, Karten weg. Die Charaktere bleiben.</p>'
+    + '<div class="proto"><button id="rsChar" class="danger">Nur dieser Charakter</button></div><p class="note">Der aktuelle Charakter beginnt von vorn, das Konto bleibt.</p>'
+    + '<div class="proto"><button id="rsAlles" class="danger">Alles</button></div><p class="note">Alle Charaktere und das Konto weg, danach Charakterwahl. Name und verknüpfte Buddymon bleiben.</p>';
+  bd.parentNode.insertBefore(sec, bd.nextSibling);
+  const arm = (id, txt, fn) => { const b = document.getElementById(id), t0 = b.textContent; let at = 0; b.addEventListener("click", () => { if (at && Date.now() - at < 6000) { at = 0; b.textContent = t0; fn(); } else { at = Date.now(); b.textContent = txt; setTimeout(() => { if (at && Date.now() - at >= 5900) { at = 0; b.textContent = t0; } }, 6000); } }); };
+  const stop = () => { if (UI.combat) { clearTimeout(UI.combat.timer); UI.combat = null; } };
+  arm("rsKonto", "Nochmal tippen: Konto leeren", () => {
+    stop(); kontoLeeren();
+    if (S.beg) { S.beg.def = ""; S.beg.reit = ""; S.beg.pet = ""; S.beg.comp = ""; S.beg.fam = ""; S.beg.cat = 0; S.beg.last = ""; }
+    S.begMig = 1; save(); location.reload();
+  });
+  arm("rsChar", "Nochmal tippen: Charakter löschen", () => {
+    stop(); S = START(); KONTO.noMig = 1; kontoSave(); begKey = "";
+    if (REAL()) resync(Date.now()); longRest(true); UI.mode = "home"; UI.achQ = []; UI.achT = 0; save(); location.reload();
+  });
+  arm("rsAlles", "Nochmal tippen: ALLES löschen", () => {
+    stop(); kontoLeeren();
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf("buddymon") === 0 && !/spieler|buddys|konto|sound|ton/.test(k)).forEach(k => localStorage.removeItem(k));
+      const a = JSON.parse(localStorage.getItem("buddymon-spieler")); if (a) { a.done = false; localStorage.setItem("buddymon-spieler", JSON.stringify(a)); }
+    } catch (e) {}
+    location.reload();
+  });
+})();
 // ---------- Pogo-Watchface (6.11.) ----------
 (function () {
 
