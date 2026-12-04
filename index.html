@@ -13289,7 +13289,7 @@ const BD = (() => {
     let b = DB.list.find(x => x.real && x.rid === id);
     if (!b) { b = mk(ed, "Buddy " + id, false); b.real = true; b.rid = id; }
     let fu = null; try { fu = bdFull(o.full); } catch (e) { fu = { warn: ["Lesefehler: " + e.message] }; }
-    b.live = { t: Date.now(), st, sn, err: o.snapErr || "", full: fu, raw: o.full && o.full.parts ? o.full.parts : null }; b.gen = +(sn.gen || st.gen || b.gen); if (b.pushOk) { b.pushOk = false; b.impGen = +(sn.gen || st.gen || 0); } sv();
+    if (sn.ed || st.ed) b.ed = sn.ed || st.ed; b.live = { t: Date.now(), st, sn, err: o.snapErr || "", full: fu, raw: o.full && o.full.parts ? o.full.parts : null }; b.gen = +(sn.gen || st.gen || b.gen); if (b.pushOk) { b.pushOk = false; b.impGen = +(sn.gen || st.gen || 0); } sv();
     if (pushGame) { pushGame = false; armPush = Date.now(); setTimeout(() => { act("rpush", b.id); if (pushMsg && !/^Sende/.test(pushMsg)) { say(pushMsg, 6000); pushSay = false; } }, 60); }
     else if (relAuto) { relAuto = false; if ((sn.own || st.own) === "app" && fu && fu.s) { relMsg = "Buddy im Spiegelmodus. Übernehme den Stand …"; armImp = Date.now(); setTimeout(() => act("rimp", b.id), 60); } else { relMsg = "Der Buddy meldet keinen Spiegelmodus (own=" + (sn.own || st.own || "?") + "). Nichts übernommen."; if (!ov.hidden) renderOv(); } }
     else if ((sn.own || st.own) === "app" && fu && fu.s && b.impGen !== +(sn.gen || st.gen || 0) && !UI.combat && UI.mode !== "evolve" && UI.mode !== "levelup") { relMsg = "Der Buddy hat den Stand übergeben (gen " + (sn.gen || st.gen) + "). Übernehme ihn …"; armImp = Date.now(); setTimeout(() => act("rimp", b.id), 60); }
@@ -13685,7 +13685,7 @@ const BD = (() => {
         const base = {}; Object.keys(b0.live.raw).forEach(k => { base[k] = bdB64(b0.live.raw[k]); });
         try { const l = JSON.parse(localStorage.getItem("buddymon-bmx-backup-buddy")) || []; l.push({ t: Date.now(), id: b0.rid, raw: b0.live.raw }); localStorage.setItem("buddymon-bmx-backup-buddy", JSON.stringify(l.slice(-2))); } catch (e) { pushMsg = "Abgebrochen: Sicherung des Buddy-Stands nicht möglich."; renderOv(); return; }
         const P = bxToStruct(base), order = ["s", "a", "q", "sz", "kon", "kart"];
-        const man = "fmt=BMXF1;fw=app;ed=" + (b0.ed || "elfen") + ";id=" + b0.rid + ";char=" + ch + ";gen=0;kgen=0;parts=" + order.map(k => k + ":" + P[k].length).join(","), mb = new TextEncoder().encode(man);
+        const man = "fmt=BMXF1;fw=app;ed=" + (((b0.live.sn && b0.live.sn.ed) || (b0.live.st && b0.live.st.ed)) || b0.ed || "elfen") + ";id=" + b0.rid + ";char=" + ch + ";gen=0;kgen=0;parts=" + order.map(k => k + ":" + P[k].length).join(","), mb = new TextEncoder().encode(man);
         const tot = mb.length + 1 + order.reduce((n, k) => n + P[k].length, 0), out = new Uint8Array(tot); out.set(mb, 0); let o = mb.length + 1; order.forEach(k => { out.set(P[k], o); o += P[k].length; });
         let bin = ""; for (let i = 0; i < out.length; i += 8192) bin += String.fromCharCode.apply(null, out.subarray(i, i + 8192));
         pushMsg = "Sende an den Buddy …"; renderOv(); window.BmNative.push(btoa(bin), b0.rid);
