@@ -278,6 +278,12 @@ kbd { font-family: var(--f-pixel); font-size: 12px; border: 1px solid #444b45; b
           <button id="reset" class="danger">Neu anfangen</button>
         </div>
         <p class="note" id="stepsinfo"></p>
+        <div class="proto" id="stepMan" style="margin:6px 0" hidden>
+          <span class="tag">Schritte</span>
+          <input id="stepManN" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="Schritte heute insgesamt" style="width:12em">
+          <button id="stepManB">Schritte melden</button>
+          <span class="note" id="stepManMsg" style="width:100%;margin:4px 0 0">Ohne Health-Anbindung (Web-App): Zählerstand vom Handy eintragen, die Zahl für heute insgesamt.</span>
+        </div>
         <p class="note testonly">Bei 1× (Echtzeit, Standard) läuft die Spieluhr mit der echten Uhrzeit, auch während der Kämpfe und wenn die Seite zu ist: Beim Öffnen werden bis zu 48 Stunden nachgeholt (wie auf dem C3 mit Handy). Gasthaus und Kurze Rast wirken dann sofort, ohne die Uhr vorzustellen. Bei 60× ist eine Spielstunde eine echte Minute, bei 600× sechs Sekunden; dort steht die Spieluhr wie bisher, solange die Seite zu ist. Die Grafik sind Discos fertige Sprites aus der Pipeline (Laufen nach links echt gedreht, nicht gespiegelt). Stufe 2 (Hainritter) hat jetzt eigene Sprites; Stufen 3 und 4 zeigen bis dahin den Hainritter mit Aura und Effekten. Oben in der Leiste steht die echte Uhrzeit (weiß, mit Zifferblatt), unten in der Statuszeile die Spielzeit. Ein neues Spiel startet bei 60× und 600× um 9 Uhr morgens. Der Spielstand bleibt in diesem Browser gespeichert, für jeden Charakter getrennt. Malleus Tempus (Zwergen-Kleriker der Sturmdomäne) ist ein Alternativ-Charakter: Seine Sprites sind Platzhalter aus Sebastians Bild, bis die ChatGPT-Blätter da sind; nach links schaut er deshalb noch nicht. Malleus lebt in den Zwergentunneln von Eisenhall statt im Hain (über „Reisen“ im Menü kann er in den Hain und zurück): eigene Monster, Dungeons (Stollen, Ahnengruft, Grauzwergen-Feste) und Bosse; deren Sprites kommen aus den ChatGPT-Blättern P bis U. Helena (Waldelfe, Druidin im Zirkel der Sterne) ist der dritte Charakter: Bis ihre ChatGPT-Blätter da sind, zeigt sie die Frames der alten Deskbuddy-Helena mit Eule auf der linken Schulter und Stab als Platzhalter. Elzora (Drow, Warlock mit Pakt des Buches) lebt im Underdark, nur sie kommt hinein: ewige Nacht mit Leuchtpilzen, Drow, Gedankenschindern und eigenen Dungeons (Pilzwald, Drow-Außenposten, Illithiden-Kolonie); dort wirft manch ein Gegner eine Kugel der Dunkelheit (2 Züge Nachteil, Faerzress-Licht schützt), und jede dritte Rast wird gestört. Ihre Sprites sind Platzhalter aus Sebastians Bild, bis die ChatGPT-Blätter da sind. Brannoc Schmetterdorn (Fee mit Schmetterlingsflügeln, Barbar auf dem Pfad der Wilden Magie) lebt im Winterhof, nur er kommt hinein: ewiger Winter am Feenhof mit Eispalast, Raureifhain und Gletscherhöhle. Schütteln löst im Kampf seinen Kampfrausch aus (mehr Schaden, halber Schaden von Gegnern). Auch seine Sprites und die Winterhof-Monster sind Platzhalter, bis die ChatGPT-Blätter da sind.</p>
       </section>
     </div>
@@ -11574,6 +11580,21 @@ showSound();
 document.getElementById("testDungeon").addEventListener("click", () => { if (!discoverDungeon("test")) say("Ich kenne schon " + DG_MAX + " Dungeons."); updateSheet(); save(); });
 // Handy-App (GameActivity) meldet die echten Schritte von heute aus Health Connect; nur in Echtzeit, nie weniger als schon gezaehlt
 window.bmSteps = n => { n = Math.floor(+n) || 0; if (S.pause) { S.pHi = Math.max(S.pHi || 0, n); return; } n -= skipN(); if (!REAL() || n <= S.stepsToday) return; S.stepsToday = n; convertSteps(); updateSheet(); save(); };
+(function () {   // manuelle Schrittmeldung (PWA ohne Health-Zugriff, Sebastian 4.12.)
+  const box = document.getElementById("stepMan"), inp = document.getElementById("stepManN"), msg = document.getElementById("stepManMsg");
+  if (!box) return;
+  if (window.BmNative && window.BmNative.sync && !/[?&]manuell/.test(location.search)) return;   // App mit Health Connect: automatisch
+  box.hidden = false;
+  document.getElementById("stepManB").addEventListener("click", () => {
+    const n = Math.floor(+inp.value);
+    if (!(n >= 0) || n > 100000) { msg.textContent = "Bitte eine Zahl zwischen 0 und 100.000 eintragen."; return; }
+    if (S.pause) { msg.textContent = N + " ist eingefroren. Erst auftauen."; return; }
+    if (n <= S.stepsToday) { msg.textContent = "Heute schon " + S.stepsToday.toLocaleString("de-DE") + " Schritte gemeldet. Trag den höheren Zählerstand ein."; return; }
+    const before = S.stepsToday; window.bmSteps(n);
+    msg.textContent = "Gemeldet: " + S.stepsToday.toLocaleString("de-DE") + " Schritte heute (+" + (S.stepsToday - before).toLocaleString("de-DE") + ")."; inp.value = "";
+    log("Schritte manuell gemeldet: " + S.stepsToday.toLocaleString("de-DE") + " heute.");
+  });
+})();
 document.getElementById("steps").addEventListener("click", () => { if (S.pause) return; S.stepsToday += 1000; log("Handy meldet " + S.stepsToday.toLocaleString("de-DE") + " Schritte heute."); updateSheet(); save(); });
 document.getElementById("testRest").addEventListener("click", () => { if (S.pause) return; if (!S.rest) { say("Keine Rast läuft."); return; } S.rest = Date.now() - 1; tick(); });
 const resetBtn = document.getElementById("reset"); let resetArm = 0;
