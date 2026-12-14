@@ -4984,7 +4984,6 @@ const catOwned = i => TEST_ALLE_BEGLEITER || !!(KONTO.cats && KONTO.cats[i]) || 
 const catOwnedList = () => [4, 0, 1, 2, 3].filter(catOwned);
 const catFell = () => { const v = S.beg && S.beg.cat; return Number.isInteger(v) && v >= 0 && v < 5 && catOwned(v) ? v : catOwnedList()[0]; };
 // 13.12. (Sebastian): Katzen sind Pets, keine Begleiter mehr. Alte Staende: war die Katze Begleiter (gewaehlt oder Rueckfall), wird sie das Pet, sofern der Pet-Platz frei ist; Konto (KONTO.cats) bleibt unveraendert.
-if (S.beg && !S.catMig) { S.catMig = 1; if (S.beg.def === "katze") S.beg.def = ""; if (catOwnedList().length > 0 && !S.beg.catPet && !S.beg.pet && !S.beg.fam && !(KONTO.fam && (KONTO.fam.raak || KONTO.fam.falco))) S.beg.catPet = 1; }
 function catToggle() {
   if (!S.beg) return; const ol = catOwnedList(); S.beg.cat = ol[(ol.indexOf(catFell()) + 1) % ol.length]; log("Die Katze zeigt jetzt ihr Fell: " + CAT_FELL[S.beg.cat] + ".", "x");
   begKey = ""; updateSheet(); save();
@@ -5332,6 +5331,7 @@ const famOn = () => falcoOn() || raakOn();
 const famDef = () => falcoOn() ? FALCO_DEF : RAAK_DEF;
 const FALCO_AB = 3, FALCO_DEF = { k: "falco", pet: "falco", n: "Falco", pn: "Falco", info: "Familiar: hilft im Kampf" };
 const falcoOn = () => falcoHas() && curFam() === "falco";
+if (S.beg && !S.catMig) { S.catMig = 1; if (S.beg.def === "katze") S.beg.def = ""; if (catOwnedList().length > 0 && !S.beg.catPet && !S.beg.pet && !S.beg.fam && !(KONTO.fam && (KONTO.fam.raak || KONTO.fam.falco))) S.beg.catPet = 1; }
 const petDef = () => { if (famOn()) return famDef(); const id = S.beg && S.beg.pet; return id && KONTO.pets[id] && PETSPR[EGG_BY[id] && EGG_BY[id].pet] ? EGG_BY[id] : null; };
 const petOn = () => !!petDef() && !reitOn();
 function petAt(name, i, px, bottom, dir) {
