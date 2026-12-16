@@ -14439,14 +14439,17 @@ const BD = (() => {
     // ---- Zurueckschreiben: App -> Bloecke des Buddys. base = { key: Uint8Array mit Kopf } (rohe Teile). Es werden nur zugeordnete Felder gesetzt. ----
     function exportAll(raw, text) {
       const P = parse(raw, text); if (P.err) throw new Error(P.err);
-      const k = P.blocks.k0, kon = P.blocks.kon, kart = P.blocks.kart, clk = gt(k, "clock"), tdy = fwDay(clk) & 65535, nowd = fwDay(Math.floor((S.clock || 0) / 1000)) & 65535;
+      const k = P.blocks.k0, kon = P.blocks.kon, kart = P.blocks.kart, clk = gt(k, "clock"), tdy = fwDay(clk) & 65535, nowd = tdy;   // 16.12.: Uhr und Jahreszeit des Buddys bleiben (die Uhr der App ist keine Firmware-Zeit)
       // k0 (Vorrat, Beduerfnisse, Uhr der App): immer aus dem laufenden Stand der App (S)
       pt(k, "gold", 0, Math.max(0, Math.round(S.gold || 0))); pt(k, "rations", 0, Math.max(0, Math.min(65535, Math.round(S.rations || 0)))); pt(k, "potions", 0, Math.max(0, Math.min(65535, Math.round(S.potions || 0))));
       for (let i = 0; i < 3; i++) pt(k, "need", i, +(S.need && S.need[i]) || 0);
       pt(k, "starve", 0, +S.starve || 0); pt(k, "tired", 0, +S.tired || 0); pt(k, "ko", 0, S.ko ? 1 : 0); pt(k, "bless", 0, S.bless ? 1 : 0);
-      pt(k, "clock", 0, Math.max(0, Math.floor((S.clock || 0) / 1000))); pt(k, "season", 0, Math.max(0, BX_SEASON.indexOf(S.season)));
+      // Uhr und Jahreszeit NICHT ueberschreiben (16.12., Sebastian: Jahreszeit stimmte nach der Uebergabe nicht): Feywild/Hain-Jahreszeit haengt an der Uhr des Buddys.
+      // Taetigkeit (16.12.): hat die App keine Quest/kein Abenteuer, wird beides auf dem Buddy beendet; Rast wird uebertragen.
+      if (!S.adv) { k.u.fill(0, F.GameState.adv[2], F.GameState.adv[2] + D.layout.sizes.Adventure); k.u.fill(0, F.GameState.q[2], F.GameState.q[2] + D.layout.sizes.Quest); }
+      pt(k, "restEnd", 0, S.rest && S.rest > Date.now() ? clk + Math.round((S.rest - Date.now()) / 1000) : 0);
       pt(k, "stepsToday", 0, Math.max(0, Math.round(S.stepsToday || 0))); pt(k, "stepsUsed", 0, Math.max(0, Math.round(S.stepsUsed || 0)));
-      { const fd2 = Math.floor((S.clock || 0) / 86400000), ad = dayOf(S.clock); ["inn", "haven"].forEach(n => { if (S[n] === ad) pt(k, n, 0, fd2); else if (gt(k, n) === fd2) pt(k, n, 0, -1); }); }
+      { const fd2 = Math.floor(clk / 86400), ad = dayOf(S.clock); ["inn", "haven"].forEach(n => { if (S[n] === ad) pt(k, n, 0, fd2); else if (gt(k, n) === fd2) pt(k, n, 0, -1); }); }
       { const d = S.beg && S.beg.def; if (d !== undefined) pt(k, "comp", 0, d && compByKey[d] || 0); const r = S.beg && S.beg.reit; if (r !== undefined) pt(k, "reit", 0, r && mountByKey[r] || 0); const p = S.beg && S.beg.pet; if (p !== undefined) pt(k, "pet", 0, p && eggByKey[p] || 0);
         if (S.egg && eggByKey[S.egg.k]) { pt(k, "eggK", 0, eggByKey[S.egg.k]); pt(k, "eggN", 0, Math.max(0, Math.round(S.egg.n || 0))); } else if (!S.egg) { pt(k, "eggK", 0, 0); pt(k, "eggN", 0, 0); } }
       // kon: Truhe, Listen, Nest, Luecken, Lager
