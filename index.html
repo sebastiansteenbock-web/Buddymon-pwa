@@ -14400,9 +14400,13 @@ const BD = (() => {
     }
     function applyAdv(P, ctx) {
       const b = P.blocks.a64; if (!b) return;
+      // Standort (16.12., Sebastian: Biom wurde bei der Uebergabe nicht uebernommen): AD.biom 0 = Heimat, 1 bis 4 = Reisebiome des Abenteuer-Moduls
+      if (typeof HOME !== "undefined") { const nb = gt(b, "biom"), to = nb === 0 ? HOME : BX_ADB[nb];
+        if (to && to !== S.biom && (to === HOME || AD_BIOMS.includes(to))) { S.dgAt = S.dgAt || {}; if (S.biom) S.dgAt[S.biom] = S.dungeons || []; S.dungeons = S.dgAt[to] || []; delete S.dgAt[to]; S.adv = null; S.biom = to; if (S.visited) S.visited[to] = 1; } }
       const bioms = D.biome.filter(x => x[1] === 64); applyDex(b, bioms, ctx);
       { const kz = KONTO.ing = KONTO.ing || { z: {}, r: {} }; bioms.forEach((bi, i) => { const f = F.AdvKrusch.b, z = b.u[f[2] + i * f[4] + 3], r = b.u[f[2] + i * f[4] + 4]; if (z || (kz.z[bi[0]] || 0)) kz.z[bi[0]] = z; if (r || (kz.r[bi[0]] || 0)) kz.r[bi[0]] = r; }); }
     }
+    const BX_ADB = ["", "im", "fw", "ds", "sm"];   // Biomnummer des Abenteuer-Moduls (a64.biom) -> Code der App; 0 = Heimat
     const PEND = "buddymon-bx2-pending", BAK = "buddymon-bx2-backup";
     const BMXP_MAX = 24576;   // Grenze der Firmware (BMXP_FULL_MAX); aeltere Firmware: 8192, sie lehnt zu grosse Staende selbst ab
     const b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
@@ -14475,7 +14479,8 @@ const BD = (() => {
         for (let i = 0; i < 30; i++) { const p = po + i * 8, q = ps[i]; kart.u.fill(0, p, p + 8); if (q) { kart.u[p] = CARD_EDS.indexOf(q.ed); kart.u[p + 1] = q.st ? 1 : 0; kart.dv.setUint32(p + 4, (+q.sd || 0) >>> 0, true); } } }
       // Figur: nur die gespielte (S). Alle anderen Figurenbloecke und a64 anderer Figuren bleiben unveraendert (sie koennen nur ueber eine Uebernahme vom Buddy kommen).
       const done = []; { const key = "c" + FIGUREN[CID].nr, b = P.blocks[key];
-        if (b) { exportFig(b, CID, S, k); done.push(CID); pt(k, "actChar", 0, b.nr); if (P.blocks.a64) exportDex(P.blocks.a64, D.biome.filter(x => x[1] === 64), S); } }
+        if (b) { exportFig(b, CID, S, k); done.push(CID); pt(k, "actChar", 0, b.nr); if (P.blocks.a64 && typeof HOME !== "undefined") { const a = P.blocks.a64, ix = S.biom === HOME || !S.biom ? 0 : BX_ADB.indexOf(S.biom); if (ix >= 0) { pt(a, "biom", 0, ix); pt(a, "visited", 0, gt(a, "visited") | (1 << ix)); } }
+        if (P.blocks.a64) exportDex(P.blocks.a64, D.biome.filter(x => x[1] === 64), S); } }
       const out = {}; P.order.forEach(key => { const b = P.blocks[key]; out[key] = b ? pack(b) : P.foreign[key]; });
       return { parts: out, order: P.order, figs: done, man: P.man };
     }
