@@ -4221,25 +4221,44 @@ function drawDisco(cx, bottom, now, opts) {
   drawMentor(x, bottom, now, opts);
   drawGast(x, bottom, now, opts);
   drawLeih(x, bottom, now, opts);
-  drawEgg(x, bottom, now, opts);
-  let xc = reitOn() && !DISM ? x - 38 * (opts.home ? WALK.dir : 1) : x;   // 3.12. (Sebastian): Begleiter laufen auch hinter dem Reittier her und verschwinden beim Aufsatteln nicht mehr
-  // 12.12. (Sebastian, wie Firmware): Pet und Begleiter gleichzeitig; Pet direkt hinter der Figur, der Begleiter dahinter
-  let xc2 = xc;
-  if (!!petDef()) { drawPet(xc, bottom, now, opts); xc2 = xc - 44 * (opts.home ? WALK.dir : 1); }
-  else if (catB()) { drawCat(xc, bottom, now, opts); xc2 = xc - 44 * (opts.home ? WALK.dir : 1); }   // Katze = Pet (13.12.)
-  const xc0 = xc; xc = xc2;
-  if (marlaOn()) drawMarla(xc, bottom, now, opts);
-  else if (moritzOn()) drawRitzi(xc, bottom, now, opts);
-  else if (IS_RI && level() >= 3) { if (!sparkyMount()) drawDefender(xc, bottom, now, opts); }
-  else if (henB()) drawHen(xc, bottom, now, opts);
-  else if (pogoB()) drawPogo(xc, bottom, now, opts);
-  else if (amaB()) drawAmanita(xc, bottom, now, opts);
-  else if (mortB()) drawMort(xc, bottom, now, opts);
-  else if (bommelB()) drawNewComp("bommel", xc, bottom, now, opts);
-  else if (pickelB()) drawNewComp("pickel", xc, bottom, now, opts);
-  else if (morchelB()) drawNewComp("morchel", xc, bottom, now, opts);
-  xc = xc0;
+  // 16.12. (Sebastian): Reihenfolge von der Figur aus: Begleiter, Pet, Ei (die Figur laeuft vorn). Beim Richtungswechsel wird die Reihe nicht gespiegelt:
+  // jeder Folger hat eine eigene Position (FOL) und laeuft an den anderen vorbei zu seinem neuen Platz, bis die Reihenfolge wieder stimmt.
+  const xb = reitOn() && !DISM ? x - 38 * (opts.home ? WALK.dir : 1) : x;   // 3.12.: Begleiter laufen auch hinter dem Reittier her
+  let compFn = null, compK = 44;
+  if (marlaOn()) compFn = drawMarla;
+  else if (moritzOn()) compFn = drawRitzi;
+  else if (IS_RI && level() >= 3) { if (!sparkyMount()) { compFn = drawDefender; compK = 52; } }
+  else if (henB()) { compFn = drawHen; compK = 42; }
+  else if (pogoB()) { compFn = drawPogo; compK = 40; }
+  else if (amaB()) compFn = drawAmanita;
+  else if (mortB()) compFn = drawMort;
+  else if (bommelB()) compFn = (cx, cb, cn, co) => drawNewComp("bommel", cx, cb, cn, co);
+  else if (pickelB()) compFn = (cx, cb, cn, co) => drawNewComp("pickel", cx, cb, cn, co);
+  else if (morchelB()) compFn = (cx, cb, cn, co) => drawNewComp("morchel", cx, cb, cn, co);
+  const petFn = !!petDef() ? drawPet : catB() ? drawCat : null, petK = !!petDef() ? 44 : 36;   // Katze = Pet (13.12.)
+  const eggOn = !!(S.egg && EGG_BY[S.egg.k] && EGGS.anims[S.egg.k] && !opts.ko);
+  let slot = 0; const sC = compFn ? (slot += 44) : 0, sP = petFn ? (slot += 44) : 0, sE = eggOn ? (slot += 44) : 0;
+  if (eggOn) folDraw("egg", sE, reitOn() && !DISM ? 40 : 84, xb, bottom, now, opts, drawEgg);
+  if (petFn) folDraw("pet", sP, petK, xb, bottom, now, opts, petFn);
+  if (compFn) folDraw("comp", sC, compK, xb, bottom, now, opts, compFn);
   return x;
+}
+const FOL = { t: 0, dt: 16 };
+function folDraw(key, slot, K, xb, bottom, now, opts, fn) {
+  if (!opts.home) { fn(xb - slot + K, bottom, now, opts); return; }   // Kampf/Abenteuer: feste Plaetze hinter der Figur
+  if (FOL.t !== now) { FOL.dt = Math.min(100, FOL.t ? now - FOL.t : 16); FOL.t = now; }
+  const D = WALK.dir, tx = xb - slot * D, F = FOL[key] || (FOL[key] = { x: tx, f: D });
+  if (Math.abs(F.x - tx) > 500) F.x = tx;
+  const d = tx - F.x; let walk = HEN.move, fdir = D;   // walk = Gehanimation des Folgers
+  if (HEN.move) {
+    // Wende (Sebastian 16.12.): die Figur laeuft an den Nachlaeufern vorbei. Wer noch VOR ihr steht, wartet; wer hinter ihr ist, folgt (nie rueckwaerts).
+    if ((F.x - xb) * D > 0) { walk = false; fdir = F.f; }
+    else if (d * D > 0) { F.x = Math.abs(d) <= 2 ? tx : F.x + D * Math.min(Math.abs(d), FOL.dt * 0.05); F.f = D; }
+    else { walk = false; fdir = F.f; }
+  } else if (Math.abs(d) <= 2) { F.x = tx; F.f = D; }   // Figur steht: jeder geht einzeln an seinen Platz
+  else { fdir = d > 0 ? 1 : -1; F.f = fdir; walk = true; F.x += fdir * Math.min(Math.abs(d), FOL.dt * 0.05); }
+  const sd = WALK.dir, sm = HEN.move; WALK.dir = fdir; HEN.move = walk;
+  try { fn(Math.round(F.x + K * fdir), bottom, now, opts); } finally { WALK.dir = sd; HEN.move = sm; }
 }
 
 // ---------- Helene, Malleus' Henne ----------
@@ -14352,6 +14371,7 @@ const BD = (() => {
         const po = F.KartenSave.packs[2], np = Math.min(30, gt(kart, "packN")), ps = [];
         for (let i = 0; i < np; i++) { const p = po + i * 8, ed = CARD_EDS[kart.u[p]]; if (ed) ps.push({ ed, st: kart.u[p + 1] ? 1 : 0, sd: kart.dv.getUint32(p + 4, true) }); }
         KONTO.packs = ps; KONTO.pity = gt(kart, "pity"); }
+      if (typeof HOME !== "undefined") dgSet(HOME, dgRead(b, HOME));
       return miss;
     }
     // Dex, Bosse, Trophaeen eines Biom-Moduls: b = Block (CharBlock oder AdvKrusch), bioms = Liste der Biom-Zeilen dieses Blocks
@@ -14403,9 +14423,27 @@ const BD = (() => {
       // Standort (16.12., Sebastian: Biom wurde bei der Uebergabe nicht uebernommen): AD.biom 0 = Heimat, 1 bis 4 = Reisebiome des Abenteuer-Moduls
       if (typeof HOME !== "undefined") { const nb = gt(b, "biom"), to = nb === 0 ? HOME : BX_ADB[nb];
         if (to && to !== S.biom && (to === HOME || AD_BIOMS.includes(to))) { S.dgAt = S.dgAt || {}; if (S.biom) S.dgAt[S.biom] = S.dungeons || []; S.dungeons = S.dgAt[to] || []; delete S.dgAt[to]; S.adv = null; S.biom = to; if (S.visited) S.visited[to] = 1; } }
+      if (typeof HOME !== "undefined") BX_ADB.forEach((c, i) => { if (i) dgSet(c, dgRead(b, c)); });
       const bioms = D.biome.filter(x => x[1] === 64); applyDex(b, bioms, ctx);
       { const kz = KONTO.ing = KONTO.ing || { z: {}, r: {} }; bioms.forEach((bi, i) => { const f = F.AdvKrusch.b, z = b.u[f[2] + i * f[4] + 3], r = b.u[f[2] + i * f[4] + 4]; if (z || (kz.z[bi[0]] || 0)) kz.z[bi[0]] = z; if (r || (kz.r[bi[0]] || 0)) kz.r[bi[0]] = r; }); }
     }
+    // Dungeons je Biom (16.12., Sebastian: Dungeons im Biom wurden nicht uebertragen). Firmware: BiomSave = nDg, dg[3] (id, th, lvl, rooms, nA, nB), th/nA/nB lokal zum Biom
+    // (Tabellen stimmen mit DG_THEMES_*/DG_NAMES_* ueberein, geprueft). Heimat: CharBlock.heim, Reisebiome: AdvKrusch.b[i-1] (BX_ADB).
+    const dgTab = c => ({ hain: [DG_THEMES_HAIN, DG_NAMES_HAIN], fw: [DG_THEMES_FW, DG_NAMES_FW], ds: [DG_THEMES_DS, DG_NAMES_DS], sm: [DG_THEMES_SM, DG_NAMES_SM], mb: [DG_THEMES_MB, DG_NAMES_MB], ew: [DG_THEMES_EW, DG_NAMES_EW], km: [DG_THEMES_KM, DG_NAMES_KM], im: [DG_THEMES_IM, DG_NAMES_IM], dh: [DG_THEMES_DH, DG_NAMES_DH], zt: [DG_THEMES_ZT, DG_NAMES_ZT], ud: [DG_THEMES_UD, DG_NAMES_UD], wh: [DG_THEMES_WH, DG_NAMES_WH], ra: [DG_THEMES_RA, DG_NAMES_RA], bg: [DG_THEMES_BG, DG_NAMES_BG], lk: [DG_THEMES_LK, DG_NAMES_LK], ru: [DG_THEMES_RU, DG_NAMES_RU], bw: [DG_THEMES_BW, DG_NAMES_BW], ab: [DG_THEMES_AB, DG_NAMES_AB], mw: [DG_THEMES_MW, DG_NAMES_MW] })[c];
+    const bsOff = (b, code) => b.s === "CharBlock" ? F.CharBlock.heim[2] : F.AdvKrusch.b[2] + (BX_ADB.indexOf(code) - 1) * F.AdvKrusch.b[4];
+    function dgRead(b, code) {
+      const tab = dgTab(code); if (!tab) return null; const o = bsOff(b, code), n = Math.min(3, b.u[o]), out = [];
+      for (let i = 0; i < n; i++) { const p = o + 8 + i * 6, T = tab[0][b.u[p + 1]], nm = tab[1][b.u[p + 5]]; if (!T || !nm) continue; out.push({ id: b.u[p], n: T.n[b.u[p + 4] % 3] + " " + nm, th: b.u[p + 1], lvl: b.u[p + 2], rooms: b.u[p + 3] }); }
+      return out;
+    }
+    function dgWrite(b, code, list) {
+      const tab = dgTab(code); if (!tab) return; const o = bsOff(b, code), enc = [];
+      (list || []).forEach(d => { if (enc.length >= 18) return; const T = tab[0][d.th]; if (!T || !d.n) return; const nA = T.n.findIndex(p => d.n.startsWith(p + " ")); if (nA < 0) return;
+        const nB = tab[1].indexOf(d.n.slice(T.n[nA].length + 1)); if (nB < 0) return; enc.push(d.id & 255, d.th, Math.max(1, Math.min(20, d.lvl | 0)), Math.max(3, Math.min(6, d.rooms | 0)), nA, nB); });
+      b.u.fill(0, o + 8, o + 26); enc.forEach((v, i) => { b.u[o + 8 + i] = v; }); b.u[o] = enc.length / 6;
+    }
+    function dgSet(code, list) { if (!list) return; if (code === S.biom) S.dungeons = list; else (S.dgAt = S.dgAt || {})[code] = list; S.dgId = Math.max(S.dgId || 0, ...list.map(d => d.id || 0)); }
+    const dgGet = code => code === S.biom ? S.dungeons || [] : (S.dgAt && S.dgAt[code]) || [];
     const BX_ADB = ["", "im", "fw", "ds", "sm"];   // Biomnummer des Abenteuer-Moduls (a64.biom) -> Code der App; 0 = Heimat
     const PEND = "buddymon-bx2-pending", BAK = "buddymon-bx2-backup";
     const BMXP_MAX = 24576;   // Grenze der Firmware (BMXP_FULL_MAX); aeltere Firmware: 8192, sie lehnt zu grosse Staende selbst ab
@@ -14479,7 +14517,7 @@ const BD = (() => {
         for (let i = 0; i < 30; i++) { const p = po + i * 8, q = ps[i]; kart.u.fill(0, p, p + 8); if (q) { kart.u[p] = CARD_EDS.indexOf(q.ed); kart.u[p + 1] = q.st ? 1 : 0; kart.dv.setUint32(p + 4, (+q.sd || 0) >>> 0, true); } } }
       // Figur: nur die gespielte (S). Alle anderen Figurenbloecke und a64 anderer Figuren bleiben unveraendert (sie koennen nur ueber eine Uebernahme vom Buddy kommen).
       const done = []; { const key = "c" + FIGUREN[CID].nr, b = P.blocks[key];
-        if (b) { exportFig(b, CID, S, k); done.push(CID); pt(k, "actChar", 0, b.nr); if (P.blocks.a64 && typeof HOME !== "undefined") { const a = P.blocks.a64, ix = S.biom === HOME || !S.biom ? 0 : BX_ADB.indexOf(S.biom); if (ix >= 0) { pt(a, "biom", 0, ix); pt(a, "visited", 0, gt(a, "visited") | (1 << ix)); } }
+        if (b) { exportFig(b, CID, S, k); if (typeof HOME !== "undefined") { dgWrite(b, HOME, dgGet(HOME)); if (P.blocks.a64) BX_ADB.forEach((c, i) => { if (i) dgWrite(P.blocks.a64, c, dgGet(c)); }); } done.push(CID); pt(k, "actChar", 0, b.nr); if (P.blocks.a64 && typeof HOME !== "undefined") { const a = P.blocks.a64, ix = S.biom === HOME || !S.biom ? 0 : BX_ADB.indexOf(S.biom); if (ix >= 0) { pt(a, "biom", 0, ix); pt(a, "visited", 0, gt(a, "visited") | (1 << ix)); } }
         if (P.blocks.a64) exportDex(P.blocks.a64, D.biome.filter(x => x[1] === 64), S); } }
       const out = {}; P.order.forEach(key => { const b = P.blocks[key]; out[key] = b ? pack(b) : P.foreign[key]; });
       return { parts: out, order: P.order, figs: done, man: P.man };
