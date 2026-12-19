@@ -6369,6 +6369,94 @@ const DG_FX = {
   av_knochenhieb: ["255,80,40", .24, "flame", "ember", "255,130,50"], av_pfadderdaemonen: ["255,60,30", .24, "pulse", "ember", "255,110,40", .28], av_pfadderteufel: ["255,90,40", .22, "pulse", "ember", "255,150,60", .28], av_belsschmiede: ["255,140,40", .3, "flame", "ember", "255,200,90"],
   bz_schorf: ["200,40,60", .2, "pulse", "spark", "255,130,130", .3], bz_zitadelle: ["230,30,60", .22, "pulse", "drip", "210,40,50", .3]
 };
+// Bildfeste Lichtquellen (19.12., Sebastian: Effekte passten nicht zu den gemalten Lichtquellen): je Dungeon-Bild die Positionen der gemalten Lampen/Fackeln/Fenster
+// in Bildkoordinaten (384x240) [x, y, Radius, Farbe, Art]. Art: f Fackel/Flamme (flackert), l Lampe (ruhig), g Glut/Tageslicht (langsam), c kalt/magisch (pulsiert).
+// Sie scrollen exakt mit dem Bild (Faktor 1, wie bgLoop) und ersetzen bei diesen Bildern die Formel-Modi flame/pulse/beam (flash und sweep bleiben).
+const DG_LT = {
+  ab_bibliothek: [[118,82,40,"255,200,120","f"],[262,85,40,"255,200,120","f"],[122,138,22,"255,210,130","f"]],
+  ab_gaerten: [[120,88,38,"255,235,150","l"],[265,90,38,"255,235,150","l"]],
+  ab_pruefungshalle: [[118,106,40,"190,215,255","c"],[267,106,40,"190,215,255","c"]],
+  av_belsschmiede: [[109,103,42,"255,150,50","f"],[285,103,42,"255,150,50","f"],[25,165,30,"255,120,40","g"],[355,165,30,"255,120,40","g"]],
+  av_knochenhieb: [[97,112,40,"255,140,50","f"],[283,116,40,"255,140,50","f"],[63,176,20,"255,120,40","f"],[353,175,20,"255,120,40","f"]],
+  av_pfadderdaemonen: [[81,107,38,"255,60,40","c"],[179,107,38,"255,60,40","c"],[279,107,38,"255,60,40","c"]],
+  av_pfadderteufel: [[107,123,40,"255,140,60","f"],[273,123,40,"255,140,60","f"]],
+  bg_diebesgilde: [[74,103,34,"255,200,120","f"],[305,103,34,"255,200,120","f"]],
+  bg_kanalisation: [[101,87,34,"200,205,120","l"],[282,87,34,"200,205,120","l"]],
+  bg_kultkeller: [[107,90,38,"225,130,255","f"],[275,90,38,"225,130,255","f"]],
+  bw_burg: [[57,106,30,"255,170,90","f"],[340,106,30,"255,170,90","f"],[113,146,16,"255,200,120","f"],[227,92,52,"200,215,235","c"]],
+  bw_mondsee: [[69,106,34,"120,190,255","c"],[329,106,34,"120,190,255","c"],[299,38,58,"150,200,255","c"]],
+  bw_urbaerenhoehle: [[57,110,32,"255,150,70","f"],[333,110,32,"255,150,70","f"]],
+  bz_schorf: [[95,80,36,"230,60,70","f"],[285,80,36,"230,60,70","f"]],
+  bz_zitadelle: [[93,83,36,"235,90,60","f"],[293,83,36,"235,90,60","f"]],
+  dh_blitzschmiede: [[85,163,34,"255,160,60","g"],[302,163,34,"255,160,60","g"],[139,110,30,"255,235,120","c"],[242,110,30,"255,235,120","c"]],
+  dh_glockenturm: [[100,150,40,"255,200,100","l"],[283,150,40,"255,200,100","l"],[33,87,30,"255,230,120","c"],[352,87,30,"255,230,120","c"]],
+  dh_sturmkrypta: [[72,100,40,"140,190,255","l"],[300,100,40,"140,190,255","l"],[142,68,24,"200,230,255","c"],[372,70,24,"200,230,255","c"]],
+  ds_adlernest: [[30,139,22,"255,190,100","f"],[333,139,22,"255,190,100","f"],[340,23,56,"255,240,220","g"]],
+  ds_riesenfeste: [[79,163,32,"170,210,255","f"],[299,163,32,"170,210,255","f"]],
+  ds_sturmtempel: [[57,128,40,"170,200,255","c"],[340,128,40,"170,200,255","c"]],
+  el_belagerung: [[80,150,36,"255,130,50","f"],[275,150,36,"255,130,50","f"],[199,92,60,"255,120,40","g"]],
+  el_friedhof: [[113,126,38,"80,230,200","c"],[270,127,38,"80,230,200","c"],[200,150,40,"90,220,200","c"]],
+  el_hohehalle: [[85,149,40,"255,140,50","f"],[299,149,40,"255,140,50","f"],[185,85,44,"255,170,80","g"]],
+  ew_observatorium: [[83,103,34,"200,220,255","l"],[305,103,34,"200,220,255","l"],[200,117,56,"120,160,255","c"]],
+  ew_steinkreis: [[85,87,30,"200,235,120","f"],[302,87,30,"200,235,120","f"]],
+  ew_wurzelhoehle: [[83,109,34,"255,190,80","g"],[311,109,34,"255,190,80","g"],[135,146,16,"255,190,80","g"],[283,149,16,"255,190,80","g"]],
+  fw_dornen: [[72,89,30,"255,200,100","l"],[320,89,30,"255,200,100","l"]],
+  fw_vetteln: [[70,83,32,"255,210,110","l"],[323,85,32,"255,210,110","l"]],
+  fw_winter: [[74,87,32,"170,220,255","l"],[322,87,32,"170,220,255","l"]],
+  hain_hoehle: [[91,106,30,"255,160,70","f"],[297,106,30,"255,160,70","f"]],
+  hain_krypta: [[142,106,26,"200,210,170","f"],[245,106,26,"200,210,170","f"]],
+  hain_ruine: [[107,110,30,"255,200,110","f"],[307,107,30,"255,200,110","f"]],
+  im_huette: [[72,98,40,"225,210,90","l"],[320,97,40,"225,210,90","l"],[219,160,30,"170,230,90","c"]],
+  im_schlammloch: [[72,93,40,"225,200,70","l"],[308,93,40,"225,200,70","l"]],
+  im_schreine: [[72,103,40,"150,230,100","c"],[299,103,40,"150,230,100","c"],[205,95,50,"140,230,110","c"]],
+  km_dachgilde: [[120,93,36,"255,190,100","l"],[319,93,36,"255,190,100","l"]],
+  km_glockenturm: [[102,93,36,"255,190,100","l"],[317,100,36,"255,190,100","l"]],
+  km_zauberturm: [[61,86,34,"190,200,255","c"],[349,86,34,"190,200,255","c"],[165,86,20,"255,210,130","f"],[245,86,20,"255,210,130","f"],[207,149,34,"180,140,255","c"]],
+  lk_schreibstube: [[79,93,36,"255,200,110","l"],[327,92,36,"255,200,110","l"]],
+  lk_treppe: [[77,90,34,"255,180,90","l"],[327,92,34,"255,180,90","l"]],
+  lk_windgipfel: [[79,90,32,"255,225,190","l"],[329,90,32,"255,225,190","l"]],
+  mb_leuchtturm: [[67,49,50,"255,240,160","g"],[122,103,30,"255,200,110","l"],[308,106,30,"255,200,110","l"]],
+  mb_schmugglerhoehle: [[69,139,50,"150,210,220","g"],[142,96,30,"255,190,100","l"],[307,103,20,"150,230,230","c"]],
+  mb_wrack: [[102,77,34,"150,220,220","l"],[305,80,34,"150,220,220","l"]],
+  mw_bau: [[72,103,32,"255,160,70","f"],[317,107,32,"255,160,70","f"]],
+  mw_kathedrale: [[70,116,34,"235,225,150","c"],[267,116,34,"235,225,150","c"]],
+  mw_moderturm: [[65,109,26,"255,190,90","f"],[294,109,26,"255,190,90","f"],[139,176,22,"255,150,60","f"]],
+  mw_turm: [[65,110,26,"255,190,90","f"],[291,113,26,"255,190,90","f"],[137,167,22,"255,150,60","f"]],
+  ru_arena: [[85,100,36,"255,160,80","f"],[299,100,36,"255,160,80","f"]],
+  ru_kanaele: [[102,106,36,"230,200,100","l"],[281,106,36,"230,200,100","l"]],
+  ru_waisenhausdach: [[89,116,30,"255,190,100","f"],[295,119,30,"255,190,100","f"],[182,109,40,"255,200,130","g"]],
+  sm_githfestung: [[99,100,34,"160,180,255","l"],[285,100,34,"160,180,255","l"],[187,100,50,"150,170,255","c"]],
+  sm_goetterleiche: [[87,103,34,"190,130,255","c"],[299,100,34,"190,130,255","c"]],
+  sm_sternwarte: [[90,79,30,"255,225,150","l"],[302,89,30,"255,225,150","l"],[200,109,50,"150,170,255","c"]],
+  ud_drow: [[69,96,36,"200,100,255","f"],[315,96,36,"200,100,255","f"]],
+  ud_illithid: [[113,103,32,"120,230,180","f"],[273,103,32,"120,230,180","f"],[193,73,44,"190,130,230","c"]],
+  ud_pilzwald: [[71,87,30,"200,150,255","c"],[312,100,30,"200,150,255","c"],[232,95,46,"190,140,255","c"]],
+  wh_eispalast: [[92,103,32,"140,200,255","f"],[293,103,32,"140,200,255","f"]],
+  wh_gletscher: [[90,106,32,"140,200,255","f"],[297,109,32,"140,200,255","f"]],
+  wh_raureifhain: [[91,107,32,"140,210,255","f"],[291,107,32,"140,210,255","f"]],
+  zt_ahnengruft: [[69,110,30,"170,190,220","f"],[309,110,30,"170,190,220","f"]],
+  zt_feste: [[60,109,34,"255,150,60","f"],[320,109,34,"255,150,60","f"],[195,163,44,"255,170,60","g"]],
+  zt_stollen: [[79,113,34,"255,190,100","l"],[282,113,34,"255,190,100","l"]]
+};
+function drawDungeonLt(key, off, now, A) {
+  const Ls = DG_LT[key]; if (!Ls) return false;
+  const w = 384, ox = -(((Math.round(off) % w) + w) % w);
+  for (let i = 0; i < Ls.length; i++) {
+    const [lx, ly, r0, c, art] = Ls[i];
+    let k, r = r0;
+    if (art === "f") { const fl = Math.sin(now / 90 + i * 2.3) * .5 + Math.sin(now / 37 + i * 1.1) * .5; k = .9 + .3 * fl; r += fl * 3; }
+    else if (art === "l") k = .82 + .06 * Math.sin(now / 900 + i);
+    else if (art === "g") k = .8 + .14 * Math.sin(now / 1400 + i * 2);
+    else k = .55 + .4 * Math.sin(now / 1300 + i * 1.7);
+    for (const x of [lx + ox, lx + ox + w]) {
+      if (x < -r || x > 240 + r) continue;
+      const g = ctx.createRadialGradient(x, ly, 1, x, ly, r), a = .36 * k * (A / .2 > 1.3 ? 1.3 : Math.max(.7, A / .2));
+      g.addColorStop(0, "rgba(" + c + "," + a.toFixed(3) + ")"); g.addColorStop(.35, "rgba(" + c + "," + (a * .45).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)");
+      ctx.fillStyle = g; ctx.fillRect(x - r, ly - r, r * 2, r * 2);
+    }
+  }
+  return true;
+}
 function drawDungeonFx(nm, off, now) {
   const F = DG_FX[nm.slice(3)]; if (!F) return;
   const col = F[0], A = F[1], mode = F[2], pt = F[3], pc = F[4], vg = F[5] === undefined ? .18 : F[5], rg = (a) => "rgba(" + col + "," + Math.max(0, a).toFixed(3) + ")";
@@ -6376,28 +6464,29 @@ function drawDungeonFx(nm, off, now) {
   // dunkler Rand: das Licht kommt dadurch besser zur Geltung
   { const g = ctx.createRadialGradient(120, 110, 60, 120, 110, 160); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0," + vg + ")"); ctx.fillStyle = g; ctx.fillRect(0, 20, 240, 176); }
   ctx.globalCompositeOperation = "lighter";
-  if (mode === "flame") {
+  const lt = drawDungeonLt(nm.slice(3), off, now, A), fm = lt && (mode === "flame" || mode === "pulse" || mode === "beam") ? "" : mode;
+  if (fm === "flame") {
     for (let i = 0; i < 3; i++) {
       const x = ((i * 100 + 40 - off * .9) % 300 + 300) % 300 - 30, fl = Math.sin(now / 90 + i * 2) * .5 + Math.sin(now / 37 + i) * .5, r = 48 + fl * 5;
       const g = ctx.createRadialGradient(x, 100, 2, x, 100, r); g.addColorStop(0, rg(A * (.95 + .25 * fl))); g.addColorStop(1, rg(0)); ctx.fillStyle = g; ctx.fillRect(x - r, 100 - r, r * 2, r * 2);
     }
     ctx.fillStyle = rg(.025 + .02 * Math.sin(now / 70)); ctx.fillRect(0, 20, 240, 176);
-  } else if (mode === "pulse") {
+  } else if (fm === "pulse") {
     for (let i = 0; i < 2; i++) {
       const p = .6 + .4 * Math.sin(now / (1300 + i * 400) + i * 2), x = 70 + i * 100 + 30 * Math.sin(now / 4300 + i * 3) - (off * .3 % 40), y = 100 + 20 * Math.sin(now / 3700 + i);
       const g = ctx.createRadialGradient(x, y, 4, x, y, 95); g.addColorStop(0, rg(A * p)); g.addColorStop(1, rg(0)); ctx.fillStyle = g; ctx.fillRect(0, 20, 240, 176);
     }
-  } else if (mode === "beam") {
+  } else if (fm === "beam") {
     for (let i = 0; i < 3; i++) {
       const x0 = ((i * 95 + 30 - off * .5) % 285 + 285) % 285 - 30, a = A * (.55 + .45 * Math.sin(now / 1700 + i * 2));
       const g = ctx.createLinearGradient(0, 20, 0, 196); g.addColorStop(0, rg(a)); g.addColorStop(1, rg(0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, 20); ctx.lineTo(x0 + 16, 20); ctx.lineTo(x0 + 62, 196); ctx.lineTo(x0 + 28, 196); ctx.fill();
     }
-  } else if (mode === "flash") {
+  } else if (fm === "flash") {
     const g = ctx.createRadialGradient(120, 90, 4, 120, 90, 130); g.addColorStop(0, rg(A * .35)); g.addColorStop(1, rg(0)); ctx.fillStyle = g; ctx.fillRect(0, 20, 240, 176);
     const ph = Math.floor(now / 1000), t = now % 1000;
     if ((ph * 7 + 3) % 9 < 2 && t < 260) { const f = t < 90 ? 1 : t < 140 ? .1 : t < 190 ? .8 : .25 * (1 - (t - 190) / 70); ctx.fillStyle = rg(A * f); ctx.fillRect(0, 20, 240, 176); }
-  } else if (mode === "sweep") {
+  } else if (fm === "sweep") {
     const pos = (now / 14) % 560 - 160, g = ctx.createLinearGradient(pos - 70, 0, pos + 70, 0); g.addColorStop(0, rg(0)); g.addColorStop(.5, rg(A)); g.addColorStop(1, rg(0)); ctx.fillStyle = g; ctx.fillRect(pos - 70, 20, 140, 176);
     ctx.fillStyle = rg(.04); ctx.fillRect(0, 20, 240, 176);
   }
