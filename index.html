@@ -1134,7 +1134,7 @@ const HAIN_MONS = ["Riesenratte", "Zweigling", "Kobold", "Goblin", "Wolf", "Wild
 const HAIN_NACHT = ["Skelett", "Zombie", "Schatten", "Ghul", "Riesenfledermaus"];
 const DG_THEMES_HAIN = [{"k": "hoehle", "n": ["Höhle", "Grotte", "Bau"], "wall": "#2b241c", "brick": "#3a3026", "mons": ["Riesenratte", "Kobold", "Riesenfledermaus", "Violetter Pilz", "Wolf", "Riesenspinne", "Grick", "Basilisk"]}, {"k": "krypta", "n": ["Krypta", "Gruft", "Totenhalle"], "wall": "#1c2026", "brick": "#2a3038", "mons": ["Skelett", "Zombie", "Schatten", "Ghul", "Gespenst", "Mumie", "Todesalb"]}, {"k": "ruine", "n": ["Ruine", "Feste", "Turmruine"], "wall": "#1d261d", "brick": "#2c382a", "mons": ["Kobold", "Goblin", "Fliegendes Schwert", "Hobgoblin", "Ork", "Belebte Rüstung", "Oger", "Medusa", "Steinriese"]}];
 const DG_NAMES_HAIN = ["der Wispernden Wurzeln", "des Mondbaums", "der Grauen Eiche", "unter dem Farn", "des Alten Hirsches", "der Verlorenen Ritter", "der Schattenpilze", "im Moos", "der Dornenkönigin", "am Nebelbach"];
-const BOSSES_HAIN = [{"k": "spinnenkoenigin", "n": "Spinnenkönigin", "th": 0, "minL": 1, "hpF": 1, "acO": 0, "sp": ["netz"], "trophy": "Krone der Spinnenkönigin", "intro": "Netze überall … und da oben bewegt sich was!", "info": "Netz: " + N + " hängt fest", "t": "spider", "c": ["#3a2a3a", "#1e1a22", "#e04a4a"], "s": 6}, {"k": "trollhaeuptling", "n": "Höhlentroll-Häuptling", "th": 0, "minL": 9, "hpF": 0.8, "acO": 0, "sp": ["regen"], "trophy": "Häuptlingskrone", "intro": "Ein Troll mit Krone. Das wird zäh.", "info": "Regeneration, außer nach Feuer oder Smite", "t": "hum", "c": ["#5a6a52", "#3a4a2a", "#5a4030", "#ff9a3a"], "s": 8}, {"k": "grabritter", "n": "Grabritter", "th": 1, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["entzug"], "undead": 1, "trophy": "Siegel des Grabritters", "intro": "Eine Rüstung, die von allein steht. Und mich ansieht.", "info": "Lebensentzug", "t": "hum", "c": ["#3a3c48", "#22242c", "#6a2a2a", "#7fd0ff"], "s": 7}, {"k": "lich", "n": "Lich", "th": 1, "minL": 9, "hpF": 0.8, "acO": 0, "sp": ["laehmung"], "undead": 1, "trophy": "Splitter des Phylakteriums", "intro": "Ein Lich! Bleib hinter meinem Schild.", "info": "Lähmende Berührung", "t": "hum", "c": ["#3a4458", "#1e2230", "#d9a640", "#6aff8a"], "s": 7}, {"k": "gargoyle", "n": "Gargoyle-Wächter", "th": 2, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["stein"], "trophy": "Gargoyle-Horn", "intro": "Die Statue hat gerade geblinzelt.", "info": "Steinhaut gegen nichtmagische Waffen", "t": "beast", "c": ["#7a8274", "#4a5248", "#f0b23c"], "s": 6}, {"k": "steingolem", "n": "Steingolem", "th": 2, "minL": 9, "hpF": 1.1, "acO": 1, "sp": ["stein", "langsam"], "trophy": "Golemherz", "intro": "Die Runen leuchten auf. Der Golem erwacht!", "info": "Steinhaut, Verlangsamen", "t": "hum", "c": ["#b09a6a", "#7a6a4a", "#5a4a32", "#3ad0c0"], "s": 8}];
+const BOSSES_HAIN = [{"k": "spinnenkoenigin", "n": "Spinnenkönigin", "th": 0, "minL": 1, "hpF": 1, "acO": 0, "sp": ["netz"], "trophy": "Krone der Spinnenkönigin", "intro": "Netze überall … und da oben bewegt sich was!", "info": "Netz: " + N + " hängt fest", "t": "spider", "c": ["#3a2a3a", "#1e1a22", "#e04a4a"], "s": 6}, {"k": "trollhaeuptling", "n": "Höhlentroll-Häuptling", "th": 0, "minL": 9, "hpF": 0.8, "acO": 0, "sp": ["regen"], "trophy": "Häuptlingskrone", "intro": "Ein Troll mit Krone. Das wird zäh.", "info": "Regeneration, außer nach Feuer oder Niederstrecken", "t": "hum", "c": ["#5a6a52", "#3a4a2a", "#5a4030", "#ff9a3a"], "s": 8}, {"k": "grabritter", "n": "Grabritter", "th": 1, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["entzug"], "undead": 1, "trophy": "Siegel des Grabritters", "intro": "Eine Rüstung, die von allein steht. Und mich ansieht.", "info": "Lebensentzug", "t": "hum", "c": ["#3a3c48", "#22242c", "#6a2a2a", "#7fd0ff"], "s": 7}, {"k": "lich", "n": "Lich", "th": 1, "minL": 9, "hpF": 0.8, "acO": 0, "sp": ["laehmung"], "undead": 1, "trophy": "Splitter des Phylakteriums", "intro": "Ein Lich! Bleib hinter meinem Schild.", "info": "Lähmende Berührung", "t": "hum", "c": ["#3a4458", "#1e2230", "#d9a640", "#6aff8a"], "s": 7}, {"k": "gargoyle", "n": "Gargoyle-Wächter", "th": 2, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["stein"], "trophy": "Gargoyle-Horn", "intro": "Die Statue hat gerade geblinzelt.", "info": "Steinhaut gegen nichtmagische Waffen", "t": "beast", "c": ["#7a8274", "#4a5248", "#f0b23c"], "s": 6}, {"k": "steingolem", "n": "Steingolem", "th": 2, "minL": 9, "hpF": 1.1, "acO": 1, "sp": ["stein", "langsam"], "trophy": "Golemherz", "intro": "Die Runen leuchten auf. Der Golem erwacht!", "info": "Steinhaut, Verlangsamen", "t": "hum", "c": ["#b09a6a", "#7a6a4a", "#5a4a32", "#3ad0c0"], "s": 8}];
 // BIOM-DATEN-END hain
    // 10 Monster wie die anderen Heimat-Biome (25.11., Sebastian); die 7 uebrigen archiviert: module/archiv/hain_archiv.json
 
@@ -1153,7 +1153,7 @@ const BOSSES_ZT = [{"k": "rostkoenig", "n": "Rostkönig", "th": 0, "minL": 1, "h
 const UD_MONS = ["Riesenfledermaus", "Rothé", "Drow", "Violetter Pilz", "Dunkelmantel", "Duergar", "Riesenspinne", "Grick", "Quaggoth", "Plappermaul", "Gallertwürfel", "Hakenschrecken", "Roper", "Xorn", "Drider", "Steinriese"];
 const DG_THEMES_UD = [{"k": "pilzwald", "n": ["Pilzwald", "Sporengrotte", "Myconidenkreis"], "wall": "#1a1424", "brick": "#2a2036", "mons": ["Riesenfledermaus", "Rothé", "Violetter Pilz", "Dunkelmantel", "Grauschlick", "Riesenspinne", "Grick", "Gallertwürfel", "Plappermaul", "Hakenschrecken", "Roper", "Xorn"]}, {"k": "drow", "n": ["Außenposten", "Spinnentempel", "Drowfeste"], "wall": "#16121e", "brick": "#241e30", "mons": ["Drow", "Riesenspinne", "Dunkelmantel", "Quaggoth", "Ettercap", "Duergar", "Drider"]}, {"k": "illithid", "n": ["Kolonie", "Hirnteich", "Gedankengewölbe"], "wall": "#12181e", "brick": "#1e2a32", "mons": ["Grick", "Quaggoth", "Duergar", "Drow", "Plappermaul", "Aaskriecher", "Hakenschrecken", "Roper"]}];
 const DG_NAMES_UD = ["der Ewigen Nacht", "am Dunkelsee", "unter dem Faerzress", "der Stillen Sporen", "des Hauses Xaniqos", "der Tausend Augen", "im Schwarzen Kristall", "der Blinden Tiefe", "am Sporenfluss", "der Flüsternden Steine"];
-const BOSSES_UD = [{"k": "sporenfuerst", "n": "Sporenfürst", "th": 0, "minL": 1, "hpF": 1, "acO": -1, "sp": ["langsam"], "spN": {"langsam": "Bannsporen"}, "trophy": "Sporenkrone", "intro": "Der ganze Pilzwald atmet im Takt. Und er schaut mich an.", "info": "Bannsporen: Verlangsamen", "t": "beast", "c": ["#6a4a8a", "#3a2a52", "#7fe6c8"], "s": 6}, {"k": "pilzkoloss", "n": "Pilzkoloss", "th": 0, "minL": 9, "hpF": 1.2, "acO": 0, "sp": ["regen", "netz"], "spN": {"netz": "Sporenranken"}, "trophy": "Herz des Pilzkolosses", "intro": "Das ist kein Hügel. Das ist ein Pilz. Ein sehr großer Pilz.", "info": "Regeneration, außer nach Feuer oder Smite; Sporenranken: " + N + " steckt fest", "t": "hum", "c": ["#8a5aa0", "#4a2e5a", "#3a2a22", "#7fe6c8"], "s": 8}, {"k": "klingenmeisterin", "n": "Drow-Klingenmeisterin", "th": 1, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["dunkel"], "trophy": "Haus-Insignie der Drow", "intro": "Sie ist schon hinter mir. Wie macht sie das?", "info": "Kugel der Dunkelheit: Nachteil auf Angriffe", "t": "hum", "c": ["#3a3048", "#1a1622", "#e8e8f0", "#c08cff"], "s": 6}, {"k": "lolthpriesterin", "n": "Lolth-Priesterin", "th": 1, "minL": 9, "hpF": 0.9, "acO": 1, "sp": ["dunkel", "laehmung"], "spN": {"laehmung": "Schlangenpeitsche"}, "spD": {"laehmung": "Gift"}, "trophy": "Peitschenschlange der Priesterin", "intro": "Eine Priesterin der Spinnenkönigin. Die Peitsche lebt!", "info": "Kugel der Dunkelheit, Schlangenpeitsche (Gift, Lähmung)", "t": "hum", "c": ["#2e2638", "#16121c", "#e8e8f0", "#e04a4a"], "s": 7}, {"k": "gedankenschinder", "n": "Gedankenschinder", "th": 2, "minL": 1, "hpF": 0.9, "acO": 0, "sp": ["laehmung"], "spN": {"laehmung": "Gedankenschock"}, "spD": {"laehmung": "psychisch"}, "trophy": "Tentakel im Glas", "intro": "Tentakel im Gesicht. Und jetzt ist er in meinem Kopf.", "info": "Gedankenschock: psychischer Schaden, Lähmung", "t": "hum", "c": ["#8a6a9a", "#4a3a5a", "#2a1e3a", "#e8e8f0"], "s": 6}, {"k": "aeltestenhirn", "n": "Ältestenhirn", "th": 2, "minL": 9, "hpF": 1.1, "acO": -1, "sp": ["laehmung", "langsam"], "spN": {"laehmung": "Gedankenschock", "langsam": "Psionischer Sog"}, "spD": {"laehmung": "psychisch"}, "trophy": "Kristall des Ältestenhirns", "intro": "Ein Gehirn, so groß wie ein Wagen. Es denkt sehr laut.", "info": "Gedankenschock (Lähmung), Psionischer Sog (Verlangsamen)", "t": "beast", "c": ["#c08aa0", "#6a4058", "#7fd0ff"], "s": 8}];
+const BOSSES_UD = [{"k": "sporenfuerst", "n": "Sporenfürst", "th": 0, "minL": 1, "hpF": 1, "acO": -1, "sp": ["langsam"], "spN": {"langsam": "Bannsporen"}, "trophy": "Sporenkrone", "intro": "Der ganze Pilzwald atmet im Takt. Und er schaut mich an.", "info": "Bannsporen: Verlangsamen", "t": "beast", "c": ["#6a4a8a", "#3a2a52", "#7fe6c8"], "s": 6}, {"k": "pilzkoloss", "n": "Pilzkoloss", "th": 0, "minL": 9, "hpF": 1.2, "acO": 0, "sp": ["regen", "netz"], "spN": {"netz": "Sporenranken"}, "trophy": "Herz des Pilzkolosses", "intro": "Das ist kein Hügel. Das ist ein Pilz. Ein sehr großer Pilz.", "info": "Regeneration, außer nach Feuer oder Niederstrecken; Sporenranken: " + N + " steckt fest", "t": "hum", "c": ["#8a5aa0", "#4a2e5a", "#3a2a22", "#7fe6c8"], "s": 8}, {"k": "klingenmeisterin", "n": "Drow-Klingenmeisterin", "th": 1, "minL": 1, "hpF": 0.9, "acO": 1, "sp": ["dunkel"], "trophy": "Haus-Insignie der Drow", "intro": "Sie ist schon hinter mir. Wie macht sie das?", "info": "Kugel der Dunkelheit: Nachteil auf Angriffe", "t": "hum", "c": ["#3a3048", "#1a1622", "#e8e8f0", "#c08cff"], "s": 6}, {"k": "lolthpriesterin", "n": "Lolth-Priesterin", "th": 1, "minL": 9, "hpF": 0.9, "acO": 1, "sp": ["dunkel", "laehmung"], "spN": {"laehmung": "Schlangenpeitsche"}, "spD": {"laehmung": "Gift"}, "trophy": "Peitschenschlange der Priesterin", "intro": "Eine Priesterin der Spinnenkönigin. Die Peitsche lebt!", "info": "Kugel der Dunkelheit, Schlangenpeitsche (Gift, Lähmung)", "t": "hum", "c": ["#2e2638", "#16121c", "#e8e8f0", "#e04a4a"], "s": 7}, {"k": "gedankenschinder", "n": "Gedankenschinder", "th": 2, "minL": 1, "hpF": 0.9, "acO": 0, "sp": ["laehmung"], "spN": {"laehmung": "Gedankenschock"}, "spD": {"laehmung": "psychisch"}, "trophy": "Tentakel im Glas", "intro": "Tentakel im Gesicht. Und jetzt ist er in meinem Kopf.", "info": "Gedankenschock: psychischer Schaden, Lähmung", "t": "hum", "c": ["#8a6a9a", "#4a3a5a", "#2a1e3a", "#e8e8f0"], "s": 6}, {"k": "aeltestenhirn", "n": "Ältestenhirn", "th": 2, "minL": 9, "hpF": 1.1, "acO": -1, "sp": ["laehmung", "langsam"], "spN": {"laehmung": "Gedankenschock", "langsam": "Psionischer Sog"}, "spD": {"laehmung": "psychisch"}, "trophy": "Kristall des Ältestenhirns", "intro": "Ein Gehirn, so groß wie ein Wagen. Es denkt sehr laut.", "info": "Gedankenschock (Lähmung), Psionischer Sog (Verlangsamen)", "t": "beast", "c": ["#c08aa0", "#6a4058", "#7fd0ff"], "s": 8}];
 // BIOM-DATEN-END ud
 const isNight = () => { const h = hourOf(S.clock); return h >= 21 || h < 6; };
 // BIOM-DATEN-BEGIN fw (erzeugt von module/biome_bauen.py aus biome/fw.json, nicht von Hand aendern)
@@ -2900,7 +2900,7 @@ const START_T = () => Object.assign(START_D(), {
 
 // Mosquito nach seinem Charakterbogen (Sebastian, 4.11.): Halbling, Moench (Weg des Quadrierten Kreises) Level 8 im Bogen, Urchin, Neutral Gut. STÄ 10, GES 18, KON 13, INT 10, WEI 16, CHA 10.
 // Bogen: RK 17 = Ungeruestete Verteidigung 10 + GES + WEI, 51 TP auf Level 8 (W8), Ki 8, Ki-SG 14, Waffen: Fäuste, Fliegende Klinge, Seil-Nunchaku, Ring des Glücks, Insignie der Klauen.
-// ki = Ki-Punkte (je kurze oder lange Rast), dfm = Vernichtender Abschluss (1x je Rast)
+// ki = Ki-Punkte (je kurze oder lange Rast), dfm = Finisher (1x je Rast)
 const START_MO = () => Object.assign(START_D(), {
   cls: { o: 1 }, path: ["o"],
   stats: { STR: 10, DEX: 18, CON: 13, INT: 10, WIS: 16, CHA: 10 },
@@ -3524,6 +3524,7 @@ const KLASSE = {
         if (!c.bonus && S.fs > 0) o.push({ k: "pfey", n: "Feenschritt", b: 1 });
         if (!c.bonus && level() >= 2 && S.ki > 0 && !c.patient) o.push({ k: "pat", n: "Geduld", b: 1 });
       } else {
+        if (!c.bonus && level() >= 2 && S.ki > 0 && !c.patient) o.push({ k: "pat", n: "Deckung hoch", b: 1 });   // Mosquito: wie Geduld bei Pyralis (Firmware hat es, 22.12.)
         if (level() >= 3 && S.ki > 0) o.push({ k: "suplex", n: "Suplex" });
         if (!c.taunted) o.push({ k: "taunt", n: "Trash Talk" });
         if (level() >= 5 && S.dfm > 0 && S.ki >= 3) o.push({ k: "dfm", n: "Finisher" });
@@ -3725,7 +3726,7 @@ const sdMax = () => level() >= 15 ? 6 : level() >= 7 ? 5 : level() >= 3 ? 4 : 0;
 const sdDie = () => level() >= 18 ? 12 : level() >= 10 ? 10 : 8;
 const asMax = () => level() >= 17 ? 2 : level() >= 2 ? 1 : 0;
 const sdDc = () => 8 + prof() + Math.max(mod(S.stats.STR), mod(S.stats.DEX));
-// Mosquito: Kampfkunst-Wuerfel (W4, ab 5 W6, ab 11 W8, ab 17 W10), Ki-Punkte = Level ab 2, Ki-SG = 8 + Uebung + WEI, Vernichtender Abschluss ab 5 (1x je Rast, 3 Ki)
+// Mosquito: Kampfkunst-Wuerfel (W4, ab 5 W6, ab 11 W8, ab 17 W10), Ki-Punkte = Level ab 2, Ki-SG = 8 + Uebung + WEI, Finisher ab 5 (1x je Rast, 3 Ki)
 const maDie = () => level() >= 17 ? 10 : level() >= 11 ? 8 : level() >= 5 ? 6 : 4;
 const kiMax = () => level() >= 2 ? level() + (LK || RU ? 1 : 0) : 0;   // Heimatbonus Laubkloster und Ring der Unterstadt: Ki +1
 const fsMax = () => LK ? 2 : 1;   // Heimatbonus Laubkloster: Feenschritt 2x je Rast
@@ -11257,13 +11258,13 @@ function chooseAction(i) {
     else if (o.k === "reck") { c.reck = 1; c.line = "Rücksichtslos: Vorteil, aber offen für Gegenangriffe"; }
     else if (o.k === "star") { if (!SM) S.ws--; c.star = true; UI.magic = now + 720; c.line = "Sternengestalt: Bogenschütze!"; log("Sternengestalt (Bogenschütze): Leuchtpfeil in jedem Zug.", "x"); }
     c.line = c.line.replace(/^, /, "");
-    if (UI.combat !== c || c.m.hp <= 0) return;   // Fey Step im Sommer kann den Kampf beenden
+    if (UI.combat !== c || c.m.hp <= 0) return;   // Feenschritt im Sommer kann den Kampf beenden
     return askAction(c, 0);
   }
   if (o.k === "flee") return flee();
   const m = c.m;
   if (o.k === "atk") weaponAttack(c, now);
-  else if (o.k === "smite") { c.smiteArmed = true; weaponAttack(c, now); if (c.smiteArmed) { c.smiteArmed = false; c.line += " (Smite nicht verbraucht)"; } }
+  else if (o.k === "smite") { c.smiteArmed = true; weaponAttack(c, now); if (c.smiteArmed) { c.smiteArmed = false; c.line += " (Niederstrecken nicht verbraucht)"; } }
   else if (o.k === "eb") eldritchBlast(c, now);
   else if (o.k === "loh") { const h = Math.min(S.loh, S.hpMax - S.hp); S.loh -= h; S.hp += h; act("magic", 1200); UI.fx.push({ s: "+" + h, x: 64, y: 100, c: "#7fb56a", t: now }); c.line = "Handauflegen +" + h; }
   else if (o.k === "wurf") hammerThrow(c, now);
@@ -11379,7 +11380,7 @@ function weaponAttack(c, now, man) {
           const sd = roll(dice + "d8") * (crit ? 2 : 1);
           m.hp -= sd; dmg += sd; c.smiteArmed = false; c.burn = 1;
           UI.fx.push({ s: "SMITE " + sd, x: 182, y: 100, c: "#f2c45a", t: now + 120 });
-          log("Divine Smite (Grad " + sm + "): " + sd + " gleißender Schaden.", "x");
+          log("Niederstrecken (Grad " + sm + "): " + sd + " gleißender Schaden.", "x");
         }
       }
       // Thora (Schlachtmeister): Fegen und Stolpern bei Treffer, +Ueberlegenheitswuerfel Schaden; Stolpern: STÄ/GES-Rettung, sonst am Boden (verliert den naechsten Zug, Bosse sind zu gross)
@@ -11517,7 +11518,7 @@ function drawCombatChoice(c, now) {
     UI.combatBtns.push({ x, y, w, h, i });
   });
 }
-// Faehigkeiten von Bossen und einigen Gebiets-Monstern (Ettercap, Wandelnder Huegel, Basilisk, Medusa) statt der normalen Angriffe; true = der Zug ist damit verbraucht. Fey Step weicht auch ihnen aus.
+// Faehigkeiten von Bossen und einigen Gebiets-Monstern (Ettercap, Wandelnder Huegel, Basilisk, Medusa) statt der normalen Angriffe; true = der Zug ist damit verbraucht. Feenschritt weicht auch ihnen aus.
 // Netz und Laehmende Beruehrung im 2., 5., 8. … Zug, Verlangsamen mit Aufladung 5-6 (wie im SRD)
 function bossSpecial(c, now) {
   const m = c.m, dc = 10 + Math.floor(m.lv / 2); c.bt = (c.bt || 0) + 1;
@@ -11776,12 +11777,12 @@ function trashTalk(c, now) {
   c.fright = Math.max(c.fright || 0, 2);
   c.line = "TRASH TALK! " + m.n + " rastet aus, Nachteil auf die Angriffe (Rettung " + sv + " gegen SG " + kiDc() + ")";
 }
-// Vernichtender Abschluss (3 Ki, 1x je Rast): ein Angriff, bei Treffer 6 Kampfkunst-Wuerfel + GES
+// Finisher (3 Ki, 1x je Rast): ein Angriff, bei Treffer 6 Kampfkunst-Wuerfel + GES
 function finishingManeuver(c, now) {
   const m = c.m; S.ki -= 3; S.dfm--; UI.lunge = now + 220; UI.magic = now + 720;
   const d = attackRoll(c.web || c.dark || c.pois), crit = d === 20, tot = d + attackBonus() + blessB();
   if (d !== 1 && (crit || tot >= m.ac)) c.line = "VERNICHTENDER ABSCHLUSS: " + discoHit(roll("6d" + maDie()) * (crit ? 2 : 1) + mod(S.stats.DEX), crit, c) + " Schaden";
-  else c.line = "Vernichtender Abschluss verfehlt (" + tot + ")";
+  else c.line = "Finisher verfehlt (" + tot + ")";
 }
 // ---------- Pyralis im Kampf ----------
 // Feenschritt (Misty Step, Bonusaktion, 1x je Rast): der Eladrin verschwindet im Silberglanz, der naechste Angriff des Gegners geht ins Leere (c.dodge), der naechste eigene Angriff hat Vorteil (c.gbAdv)
@@ -11792,7 +11793,7 @@ function pyFeyStep(c, now) {
 // Geduldige Abwehr (1 Ki, Bonusaktion): die Gegner greifen die naechsten zwei Male mit Nachteil an
 function patientDefense(c, now) {
   S.ki--; c.patient = 1; c.fright = Math.max(c.fright || 0, 2); UI.dodge = now + 700;
-  c.line = "Geduldige Abwehr: Pyralis weicht jedem Schlag um Haaresbreite aus (Nachteil für den Gegner, 1 Ki)";
+  c.line = IS_PY ? "Geduldige Abwehr: Pyralis weicht jedem Schlag um Haaresbreite aus (Nachteil für den Gegner, 1 Ki)" : "Deckung hoch: Mosquito igelt sich ein, die Gegner schlagen daneben (Nachteil für den Gegner, 1 Ki)";
 }
 // ---------- Brannoc im Kampf ----------
 // Kampfrausch (Bonusaktion, Schuetteln): bis zum Kampfende +Rausch-Schaden auf Treffer mit der Axt. Ab Level 3 (Pfad der Wilden Magie) loest er eine Wilde Woge aus
@@ -12041,16 +12042,16 @@ function flee() {
 }
 function feyStep() {
   const c = UI.combat; if (!c) return;
-  if (S.fey <= 0) { c.line = "Keine Fey Steps mehr"; return; }
+  if (S.fey <= 0) { c.line = "Keine Feenschritte mehr"; return; }
   S.fey--; c.dodge = true;
   const s = S.season;
   if (level() >= 3) {
-    if (s === "herbst") { c.stun = 1; c.line = "Fey Step: bezaubert!"; }
-    else if (s === "winter") { c.fright = 2; c.line = "Fey Step: verängstigt!"; }
+    if (s === "herbst") { c.stun = 1; c.line = "Feenschritt: bezaubert!"; }
+    else if (s === "winter") { c.fright = 2; c.line = "Feenschritt: verängstigt!"; }
     else if (s === "sommer") { const d = prof(); c.m.hp -= d; c.burn = 1; UI.fx.push({ s: "FEUER " + d, x: 182, y: 110, c: "#f0b23c", t: performance.now() }); c.line = "Feenschritt: Flammen!"; if (c.m.hp <= 0) { clearTimeout(c.timer); c.ask = false; return winCombat(); } }
-    else { const h = prof(); S.hp = Math.min(S.hpMax, S.hp + h); c.line = "Fey Step: Frühlingshauch +" + h; }
-  } else c.line = "Fey Step: ausgewichen";
-  log("Fey Step (" + SEASONS[s].name + ").");
+    else { const h = prof(); S.hp = Math.min(S.hpMax, S.hp + h); c.line = "Feenschritt: Frühlingshauch +" + h; }
+  } else c.line = "Feenschritt: ausgewichen";
+  log("Feenschritt (" + SEASONS[s].name + ").");
 }
 
 // ---------- Level ----------
@@ -12150,7 +12151,7 @@ const UNLOCK_JU = {
   12: ["Konstitution +2"], 15: ["Befestigte Stellung: Funkmast 3× je Rast"], 16: ["Geschicklichkeit +2"], 19: ["Charisma +2"], 20: ["Seele des Artificers"],
 };
 const UNLOCK_MO = {
-  1: ["Kampfkunst (Fäuste W4, ein Zusatzschlag)", "Ungerüstete Verteidigung (GES + WEI)", "Halblings-Glück", "Trash Talk"], 2: ["Ki-Punkte", "Wirbel der Schläge (1 Ki)"],
+  1: ["Kampfkunst (Fäuste W4, ein Zusatzschlag)", "Ungerüstete Verteidigung (GES + WEI)", "Halblings-Glück", "Trash Talk"], 2: ["Ki-Punkte", "Wirbel der Schläge (1 Ki)", "Deckung hoch (1 Ki)"],
   3: ["Geschosse ablenken (Kampfmenü)", "Superior Grappling: Suplex (1 Ki)"], 5: ["Extra Attack (3 Schläge)", "Betäubender Schlag (1 Ki)", "Finisher (3 Ki, 1× je Rast)", "Kampfkunst W6"],
   11: ["Kampfkunst W8"], 17: ["Kampfkunst W10"],
 };
@@ -12190,10 +12191,10 @@ function levelUp(cls) {
   S.fbf = AB ? 1 : 0;   // Akademie: freier Feuerball
   if (KL.aufstieg) KL.aufstieg();
   const unlock = ((UNLOCK_FIG[CID] || (() => []))(cls) || []).slice();
-  if (cls === "p" && S.cls.p === 2) unlock.push("Divine Smite", "Defense-Stil");
+  if (cls === "p" && S.cls.p === 2) unlock.push("Niederstrecken", "Defense-Stil");
   if (cls === "p" && S.cls.p === 3) unlock.push("Paladin-Eid (Wahl folgt)");
   if (cls === "p" && S.cls.p === 5) unlock.push("Extra Attack");
-  if (cls === "w" && S.cls.w === 1) unlock.push("Hexblade's Curse", "Hex Warrior (CHA für Waffen)", "Eldritch Blast");
+  if (cls === "w" && S.cls.w === 1) unlock.push("Hexblade's Curse", "Hex Warrior (CHA für Waffen)", "Schauerstrahl");
   if (cls === "w" && S.cls.w === 3) unlock.push("Pact of the Blade: Bluttrinker");
   if (cls === "w" && S.cls.w === 5) unlock.push("Thirsting Blade");
   if (cls === "w" && S.cls.w === 3) {
