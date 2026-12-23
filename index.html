@@ -3305,6 +3305,18 @@ function tierBegegnung(f) {
   log("Tierbegegnung: " + art + t.n + " kreuzt " + N + "s Weg. " + N + " prägt sich die Gestalt ein. Neue Tierform: " + t.n + " (HG " + hgTxt(t.hg) + ")!", "x");
   sayLater("Ein Tier! Ich kann jetzt: " + t.n + ".", 1600); save();
 }
+// Besiegte Tiere schalten ihre Tierform frei (23.12., Sebastian nach dem Geraetetest): Zuordnung Gegnername -> Form. Nur Figuren mit Tierformen, unabhaengig von Begegnung und Besitz.
+const GEGNER_FORM = [[/hirsch/i, "hirsch"], [/rabe\b/i, "rabe"], [/frosch/i, "frosch"], [/^wildschwein/i, "wildschwein"], [/riesenwolf/i, "schreckenswolf"], [/^(arena-)?wolf$|^wolfsrudel/i, "wolf"],
+  [/eisbär|schneebär/i, "eisbaer"], [/düsterbär/i, "schwarzbaer"], [/ratte/i, "ratte"], [/spinne/i, "spinne"], [/fledermaus/i, "fledermaus"], [/eule$/i, "eule"], [/taubenschwarm/i, "taube"],
+  [/möwenschwarm/i, "moewe"], [/käfer/i, "kaefer"], [/straßenhund/i, "hund"], [/donnerfalke/i, "falke"], [/schnecke/i, "schnecke"]];
+function tierVonGegner(m) {
+  if (!(IS_G || IS_H) || !m || m.boss || m.lg) return;
+  const g = GEGNER_FORM.find(x => x[0].test(m.n)); if (!g || !TF[g[1]]) return;
+  formState(); const k = g[1], t = TF[k];
+  if (formBekannt(k)) return;
+  S.formen[k] = 1; log("Tierform: " + N + " prägt sich die Gestalt von " + m.n + " ein. Neue Tierform: " + t.n + " (HG " + hgTxt(t.hg) + ")!", "x");
+  sayLater("Das kann ich auch: " + t.n + ".", 1600);
+}
 // DAUER nach 5e (23.12., Sebastian): Wildgestalt haelt Druidenstufe / 2 Stunden (mindestens 1), Sternengestalt 10 Minuten. Beides bleibt ueber Kaempfe hinweg bestehen (S.wf, S.sf, Spielzeit S.clock).
 const wfStunden = () => Math.max(1, Math.floor(druidLv() / 2));
 const wfAktiv = () => !!S.wf && S.wf.end > S.clock;
@@ -6650,6 +6662,23 @@ function drawWinFx(list, off, now, dy) {
     }
   }
 }
+// Laternenlicht im Nachtbild (23.12., Sebastian: bei Mosquito fehlten Lichteffekte in Fackeln und Laternen): die gemalte Laterne der Nah-Ebene (bgn_*_nacht) bekommt
+// einen warmen, leicht flackernden Schein, der exakt mit der Nah-Ebene scrollt. Liste [x, y, Radius, Farbe] in Bildpixeln; Ring der Unterstadt: Laterne am Pfosten (221, 138).
+const NT_LT = { ru: [[221, 138, 34, "255,176,96"]] };
+function drawNightLt(list, off, now, dy) {
+  const w = 384, x0 = -(((Math.round(off) % w) + w) % w);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < list.length; i++) {
+    const [lx, ly, r0, c] = list[i], fl = Math.sin(now / 90 + i * 2.3) * .5 + Math.sin(now / 37 + i * 1.1) * .5, k = .85 + .2 * fl + .05 * Math.sin(now / 900 + i), r = r0 + fl * 2;
+    for (const x of [lx + x0, lx + x0 + w]) {
+      if (x < -r || x > 240 + r) continue;
+      const y = ly + dy, g = ctx.createRadialGradient(x, y, 1, x, y, r), a = .36 * k;
+      g.addColorStop(0, "rgba(" + c + "," + a.toFixed(3) + ")"); g.addColorStop(.35, "rgba(" + c + "," + (a * .45).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)");
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
+  ctx.restore();
+}
 function drawBgImg(walking, now, inDg) {
   const code = BIOM === "bga" ? "bg" : BIOM;
   const dt = Math.max(0, Math.min(100, now - (UI.bgT || now))); UI.bgT = now;
@@ -6668,6 +6697,7 @@ function drawBgImg(walking, now, inDg) {
   if (v === "nacht" && WIN_FX[code]) drawWinFx(WIN_FX[code], off * .4, now, BG_DY[code] || 0);
   const n = bgGet("bgn_" + code + "_" + v) || bgGet("bgn_" + code + "_tag");
   if (n) bgLoop(n, off, BG_DY[code]);
+  if (n && v === "nacht" && NT_LT[code]) drawNightLt(NT_LT[code], off, now, BG_DY[code] || 0);
   return true;
 }
 function render(now) {
@@ -12135,6 +12165,7 @@ function winCombat() {
   if (m.boss) begSay("boss", true);
   log(m.n + " besiegt: +" + mxp + " EP, +" + (ec ? Math.ceil(gold / 4) : gold) + " Gold.", "x");
   if (!m.lg) { dexAdd(m); magWin(m); if (!ec) cardDrop(m); }
+  tierVonGegner(m);
   if (m.food) { const n = m.food[0] + Math.floor(Math.random() * (m.food[1] - m.food[0] + 1)); S.rations += n; log("Beute: " + n + " Ration" + (n > 1 ? "en" : "") + " " + FOOD_NAME(m) + ".", "x"); }
   const boss = S.adv && S.adv.done === S.adv.total - 1;
   if (m.mimic) { const g = rnd(10) * tier(); S.gold += g; log("Im Mimic: " + g + " Gold.", "x"); if (!KONTO.pets.kasimir && !ec && Math.random() < .25) { KONTO.pets.kasimir = 1; kontoSave(); if (!S.beg.pet) S.beg.pet = "kasimir"; UI.petJoy = performance.now(); log("Begleiter gefunden: " + EGG_BY.kasimir.pn + " (der Mimic lässt ein Kistchen zurück, gilt für das ganze Konto, mitnehmen unter Gefährten).", "x"); } }   // 3.12. (Sebastian): jeder Mimic-Kampf, biomuebergreifend
