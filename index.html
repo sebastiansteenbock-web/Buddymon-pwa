@@ -192,7 +192,7 @@ kbd { font-family: var(--f-pixel); font-size: 12px; border: 1px solid #444b45; b
         <button class="shake" id="shake">Schütteln</button>
         <button class="shake" id="wfBtn" title="Pogo-Watchface: Schritte, Uhrzeit und Etappen-Animationen">⌚ Watchface</button>
         <button class="shake" id="pauseBtn" aria-pressed="false" title="Pause: der Charakter liegt auf Eis, nichts verfällt">❄ Pause</button>
-        <button class="shake" id="mpBtn" title="Runde: Duell, Wochenboss und Tausch mit Freunden per Code oder QR (Freundes-Modus, ohne Server)">👥 Runde</button>
+        <button class="shake" id="mpBtn" hidden title="Runde: Duell, Wochenboss und Tausch mit Freunden per Code oder QR (Freundes-Modus, ohne Server)">👥 Runde</button>
       </div>
       <p class="hint"><span id="hint"></span> Tastatur: <kbd>Leertaste</kbd> ist das Pad, <kbd>S</kbd> schüttelt.</p>
     </section>
@@ -345,6 +345,8 @@ const FIGUREN = {
 const MODULWAHL_URL = false;
 // Sascha und Justin sind vorerst aus dem Prototyp genommen (2.12., Sebastian): nicht waehlbar, Sprites im Build leer; Code und Daten bleiben fuer die Rueckkehr. Siehe ROADMAP.
 const FIGUREN_AUS = ["sascha", "justin"];
+// Multiplayer (Runde, Funk, Live) ist in der App vorerst ausgeblendet (24.12., Sebastian); Fokus ist das Geraet (ESP-NOW). Rueckkehr: auf false setzen.
+const MULTIPLAYER_AUS = true;
 if (MODULWAHL_URL) {
   try {
     const q = new URLSearchParams(location.search), qc = q.get("char"), qa = q.get("adv");
@@ -3293,6 +3295,23 @@ const formKurz = () => { const t = TF[formSel()]; return t ? (t.kurz || t.n) : "
 const formHpMax = k => k === "braunbaer" ? 24 + 5 * dLv() : Math.max(8, TF[k].hp) + 3 * druidLv();
 const formW = c => { const t = TF[c.form || "braunbaer"]; return { n: t.atk, die: t.die, atk: 0, dmg: 0 }; };
 const formListe = () => Object.keys(TF).filter(k => formErlaubt(k, 20)).sort((a, b) => TF[a].hg - TF[b].hg || TF[a].n.localeCompare(TF[b].n));
+// Sternengestalten (Zirkel der Sterne, 5e): Bogenschuetze, Kelch, Drache. Eine Tiergestalt-Ladung, 10 Min., auch ausserhalb des Kampfes waehlbar
+const SGN = {
+  bogen: { n: "Bogenschütze", d: "Leuchtpfeil als Bonus: 1W8 + WEI gleißend" },
+  kelch: { n: "Kelch", d: "Heilzauber heilen zusätzlich 1W8 + WEI" },
+  drache: { n: "Drache", d: "Würfe unter 10 zählen als 10" }
+};
+const sgKey = () => (S.sf && SGN[S.sf.c] ? S.sf.c : SGN[S.sfSel] ? S.sfSel : "bogen");
+const sgOn = () => !!(IS_H && S.sf && S.sf.end > S.clock);
+const sgD = k => k === "drache" ? (level() >= 10 ? "Würfe unter 10 zählen als 10, schwebt (Netz, Lähmung wirken nicht)" : SGN[k].d) : level() >= 10 ? SGN[k].d.replace("1W8", "2W8") : SGN[k].d;
+const sgEntries = () => [...(sgOn() ? [{ k: "normal" }] : []), ...Object.keys(SGN).map(key => ({ k: "sg", key })), { k: "back" }];
+const sgRest = () => { const m = Math.max(0, Math.ceil((S.sf.end - S.clock) / 60000)); return m + " Min."; };
+// Kelch: zusaetzliche Heilung, wenn ein Zauber mit Platz heilt (1W8 + WEI, ab Level 10 2W8)
+function kelchHeal(now) {
+  if (!sgOn() || sgKey() !== "kelch") return 0;
+  const h = Math.min(S.hpMax - S.hp, roll((level() >= 10 ? 2 : 1) + "d8") + mod(S.stats.WIS)); if (h <= 0) return 0;
+  S.hp += h; UI.fx.push({ s: "+" + h, x: 64, y: 88, c: "#c8d0ff", t: now || performance.now() }); return h;
+}
 const fmEntries = () => [...(S.wf ? [{ k: "normal" }] : []), ...formListe().map(key => ({ k: "form", key })), { k: "back" }];
 // Tierbegegnung auf Quests (nur Figuren mit Wildgestalt): 15 % je geschaffter Quest, 30 % bei der Seltenen Quest. Die Form wird sicher freigeschaltet (keine Probe).
 function tierBegegnung(f) {
@@ -3439,7 +3458,7 @@ const KLASSE = {
       r += chip("Eule", "auf der Schulter", true);
       return r;
     },
-    rundenEnde: (c, m, now) => { if (c.star && !c.bonus) starArrow(c, now); },
+    rundenEnde: (c, m, now) => { if (c.star && !c.bonus && sgKey() === "bogen") starArrow(c, now); },
     aufstieg: () => { S.ws = wsMax(); S.gb = level() >= 2 ? prof() : 0; },
     titel: cls => "Druidin " + S.cls.d,
     optionen: (c, o, m, slot, hurt) => {
@@ -3450,6 +3469,7 @@ const KLASSE = {
       const bark = level() >= 3 && S.slots.some((n, g) => g >= 1 && n > 0);
       if (!c.bark && (bark || !c.mask)) o.push({ k: "bark", n: bark ? "Borkenhaut" : "Maske" });
       if (!c.bonus && !c.star && level() >= 2 && (S.ws > 0 || SM)) o.push({ k: "star", n: "Sterne", b: 1 });
+      if (!c.bonus && c.star && level() >= 10 && IS_H) o.push({ k: "sbwechsel", n: "Sternbild", b: 1 });
       if (!c.bonus && formenOn() && S.ws > 0) o.push({ k: "bear", n: formKurz(), b: 1 });
       if (!c.bonus && slot && hurt) o.push({ k: "hw", n: "Heilwort", b: 1 });
     },
@@ -4179,7 +4199,7 @@ function menuList() {
   if (pg === "abenteuer") return ["Quest", "Dungeons", "Reisen", "Zurück"];
   if (pg === "gepaeck") return ["Rucksack", "Ausrüstung", "Zurück"];
   if (pg === "gefaehrten") return ["Pet", "Begleiter", "Reittier", "Nest", "Mentor", "Zurück"];
-  if (pg === "charakter") return ["Charakterbogen", ...(formenOn() ? ["Tierform"] : []), ...(wechselOk() ? ["Wechseln"] : []), "Zurück"];
+  if (pg === "charakter") return ["Charakterbogen", ...(formenOn() ? ["Tierform"] : []), ...(IS_H && level() >= 2 ? ["Sternengestalt"] : []), ...(wechselOk() ? ["Wechseln"] : []), "Zurück"];
   if (pg === "system") return [...(window.BmNative && window.BmNative.push ? ["An Buddy übergeben"] : []), "Pause", ...(!CK ? ["Aufstieg"] : []), "Ton", "Zurück"];
   return MENU_TOP;
 }
@@ -6528,7 +6548,7 @@ const DG_LT = {
   el_friedhof: [[113,126,38,"80,230,200","c"],[270,127,38,"80,230,200","c"],[200,150,40,"90,220,200","c"]],
   el_hohehalle: [[85,149,40,"255,140,50","f"],[299,149,40,"255,140,50","f"],[185,85,44,"255,170,80","g"]],
   ew_observatorium: [[83,103,34,"200,220,255","l"],[305,103,34,"200,220,255","l"],[200,117,56,"120,160,255","c"]],
-  ew_steinkreis: [[85,87,30,"200,235,120","f"],[302,87,30,"200,235,120","f"]],
+  ew_steinkreis: [[85,87,30,"200,235,120","f"],[302,87,30,"200,235,120","f"],[129,115,18,"200,235,120","f"],[270,123,18,"200,235,120","f"]],
   ew_wurzelhoehle: [[83,109,34,"255,190,80","g"],[311,109,34,"255,190,80","g"],[135,146,16,"255,190,80","g"],[283,149,16,"255,190,80","g"]],
   fw_dornen: [[72,89,30,"255,200,100","l"],[320,89,30,"255,200,100","l"]],
   fw_vetteln: [[70,83,32,"255,210,110","l"],[323,85,32,"255,210,110","l"]],
@@ -6766,7 +6786,7 @@ function render(now) {
     ctx.fillStyle = c.cursed ? "#9b7fe0" : "#c0443a"; ctx.fillRect(140, 26, Math.round(92 * Math.max(0, c.m.hp) / c.m.max), 6);
     text((c.m.boss ? "Boss: " : "") + c.m.n, 236, 44, c.m.boss ? "#ff9a5a" : "#e6e1d3", 9, "right");
     if (c.cursed) text("verflucht", 236, 54, "#9b7fe0", 8, "right");
-    if (c.star && IS_H) text("Sternengestalt", 4, 44, "#c8d0ff", 8);
+    if (c.star && IS_H) text("Stern: " + SGN[sgKey()].n, 4, 44, "#c8d0ff", 8);
     if (c.bark) text("Borkenhaut", 4, 92, "#8fd17a", 8);
     if (c.wrath) text("Zorn bereit", 4, 68, "#9fd8ff", 9);
     if (c.rage) text("Kampfrausch", 4, 68, "#ff7a4a", 9);
@@ -7405,7 +7425,7 @@ const setNamesP = st => setNames(st);   // 4 Boss-Teile, dann das Quest-Teil
 const ksEntries = () => [...setNamesP(SETS[UI.kSet || 0]).map(n => ({ k: "piece", n })), { k: "all" }, { k: "back" }];
 const SATZ_N = ["Kampf", "Quest", "Reise"];
 const svEntries = () => [...SATZ_N.map((n, i) => ({ k: "load", i })), ...SATZ_N.map((n, i) => ({ k: "save", i })), { k: "back" }];
-const RMODES = { gear: ["rs", gearEntries], gpick: ["rp", pickEntries], bilanz: ["rb", bilEntries], kammer: ["rk", kEntries], kset: ["rq", ksEntries], saetze: ["rv", svEntries], formen: ["rf", fmEntries] };
+const RMODES = { gear: ["rs", gearEntries], gpick: ["rp", pickEntries], bilanz: ["rb", bilEntries], kammer: ["rk", kEntries], kset: ["rq", ksEntries], saetze: ["rv", svEntries], formen: ["rf", fmEntries], sterne: ["rg", sgEntries] };
 function rPanel(title, right, col) {
   ctx.fillStyle = "#050806"; ctx.fillRect(14, 24, 212, 172);
   ctx.strokeStyle = "#d9a640"; ctx.lineWidth = 1; ctx.strokeRect(14.5, 24.5, 211, 171);
@@ -7543,6 +7563,20 @@ function drawRuestung() {
     }
     footer(l0, h, "#e6e1d3");
   }
+  if (m === "sterne") {
+    wfPruefen(); rPanel("Sternengestalt", sgOn() ? SGN[sgKey()].n + " noch " + sgRest() : "Wildgestalt " + S.ws + "/" + wsMax());
+    const RH = 12, VIS = Math.floor((LIST_Y1 - LIST_Y0) / RH), t0 = rTop(E.length, sel, VIS); listArrows(t0 > 0, t0 + VIS < E.length);
+    E.forEach((e, i) => {
+      if (i < t0 || i >= t0 + VIS) return; const y = 44 + (i - t0) * RH; rRow(y, i === sel); const hi = i === sel ? "#f2c45a" : "#e6e1d3";
+      if (e.k === "back") { text((i === sel ? "› " : "  ") + "Zurück", 22, y + 9, hi, 9); return; }
+      if (e.k === "normal") { text((i === sel ? "› " : "  ") + "Sternengestalt beenden", 22, y + 9, hi, 9); return; }
+      text(fitText((i === sel ? "› " : "  ") + (sgOn() && sgKey() === e.key ? "● " : "") + SGN[e.key].n, 150, 9), 22, y + 9, hi, 9);
+    });
+    const e = E[sel]; let l0 = "Zurück zum Menü", h = "Halten: zurück";
+    if (e.k === "normal") { l0 = "Das Leuchten endet, die Ladung ist verbraucht"; h = "Halten: beenden"; }
+    if (e.k === "sg") { l0 = SGN[e.key].n + ": " + sgD(e.key); h = sgOn() ? (sgKey() === e.key ? "Aktive Gestalt" : level() >= 10 ? "Halten: Sternbild wechseln" : "Läuft schon") : S.wf ? "Erst zurückverwandeln" : "Halten: leuchten (10 Min.)"; }
+    footer(l0, h, "#e6e1d3");
+  }
   if (m === "saetze") {
     rPanel("Ausrüstungssätze", "");
     const RH = 12, VIS = Math.floor((LIST_Y1 - LIST_Y0) / RH), t0 = rTop(E.length, sel, VIS);
@@ -7609,8 +7643,25 @@ function rHold() {
     S.form = e.key;
     if (S.ko || S.rest) { save(); say("Gewählt. Jetzt nicht."); return; }
     if (S.ws <= 0) { save(); say("Keine Wildgestalt mehr übrig, Form gemerkt."); return; }
+    if (S.sf) S.sf = null;
     S.ws--; wfStart(e.key); UI.shift = performance.now() + 560; formSpruch(e.key);
     log(N + " verwandelt sich: " + TF[e.key].n + " (" + S.wf.hp + " Form-TP, hält " + wfStunden() + " Std., " + S.ws + "/" + wsMax() + " Ladungen übrig).", "x"); say(TF[e.key].n + "!");
+    save(); UI.mode = S.adv ? "adventure" : "home"; return;
+  }
+  if (m === "sterne") {
+    if (e.k === "back") { UI.mode = "menu"; UI.page = "charakter"; UI.menu = 0; return; }
+    if (e.k === "normal") { S.sf = null; if (UI.combat) UI.combat.star = false; log("Die Sternengestalt wird beendet.", "x"); say("Das Leuchten erlischt."); save(); UI.rg = 0; return; }
+    if (sgOn()) {
+      if (sgKey() === e.key) { say("Das Sternbild leuchtet schon."); return; }
+      if (level() < 10) { say("Wechseln erst mit Funkelnden Sternbildern (Level 10)."); return; }
+      S.sf.c = e.key; S.sfSel = e.key; log("Sternbild: " + SGN[e.key].n + ".", "x"); say(SGN[e.key].n + "!"); save(); return;
+    }
+    S.sfSel = e.key;
+    if (S.wf) { say("Erst zurückverwandeln."); return; }
+    if (S.ko || S.rest) { save(); say("Gewählt. Jetzt nicht."); return; }
+    if (S.ws <= 0 && !SM) { save(); say("Keine Wildgestalt mehr übrig, Sternbild gemerkt."); return; }
+    if (!SM) S.ws--; S.sf = { end: S.clock + 600000, c: e.key }; UI.shift = performance.now() + 560;
+    log(N + " leuchtet auf: Sternengestalt " + SGN[e.key].n + " (10 Min., " + S.ws + "/" + wsMax() + " Ladungen übrig).", "x"); say("Sternengestalt: " + SGN[e.key].n + "!");
     save(); UI.mode = S.adv ? "adventure" : "home"; return;
   }
   if (m === "saetze") {
@@ -8306,7 +8357,7 @@ function holdBubble() { bubble.until = Math.max(bubble.until, performance.now() 
 // Abenteuer und Dungeons (30.10., 31.10. auf 10 s verkuerzt): 10 echte Sekunden laufen, dann die naechste Begegnung, unabhaengig vom Spieltempo.
 // Ein offenes Menue (Rucksack, Markt, Erfolge …) haelt die Strecke an, damit keine Begegnung hineinplatzt.
 const WALK_MS = 10000;
-const MENU_MODES = ["menu", "bag", "chest", "bagact", "gear", "gpick", "bilanz", "kammer", "kset", "saetze", "market", "dorf", "lager", "bau", "dungeons", "forage", "cook", "travel", "ach", "room", "hall", "dex", "stall", "cards", "gx", "formen"];
+const MENU_MODES = ["menu", "bag", "chest", "bagact", "gear", "gpick", "bilanz", "kammer", "kset", "saetze", "market", "dorf", "lager", "bau", "dungeons", "forage", "cook", "travel", "ach", "room", "hall", "dex", "stall", "cards", "gx", "formen", "sterne"];
 let walkLast = Date.now();
 function walkTick() {
   const now = Date.now(), dt = Math.min(now - walkLast, 5000), a = S.adv; walkLast = now;
@@ -9007,7 +9058,7 @@ function autoHeal() {
   // Malleus und Helena: Wunden heilen (kleinster Platz, 1W8 je Grad + WEI), der Heiltrank erst, wenn die Plaetze leer sind
   if ((CK && !IS_PR) || IS_G) {
     const i = S.slots.findIndex(n => n > 0);
-    if (i >= 0) { S.slots[i]--; const h = Math.min(S.hpMax - S.hp, healAmt(i + 1, 8) + castMod()); S.hp += h; act(IS_M ? "pray" : IS_B ? "play" : "magic", 1400); log("Wunden heilen (G" + (i + 1) + "): +" + h + " TP."); }
+    if (i >= 0) { S.slots[i]--; const h = Math.min(S.hpMax - S.hp, healAmt(i + 1, 8) + castMod()); S.hp += h; { const kh = kelchHeal(); if (kh) log("Kelch: +" + kh + " TP."); } act(IS_M ? "pray" : IS_B ? "play" : "magic", 1400); log("Wunden heilen (G" + (i + 1) + "): +" + h + " TP."); }
     else if (S.potions > 0 && S.hp < S.hpMax * .35) drinkPotion();
     return;
   }
@@ -11239,9 +11290,9 @@ function startCombat(m) {
   wfPruefen();
   if (S.wf && TF[S.wf.k] && TF[S.wf.k].rp) wfEnde("Ein Kampf beginnt, die kleine Gestalt hält nicht stand");
   if (S.wf && (IS_G || IS_H)) { c.bear = true; c.form = S.wf.k; c.bearHp = S.wf.hp; log("Tiergestalt hält an: " + TF[S.wf.k].n + " (" + c.bearHp + " Form-TP, noch " + wfRest() + ").", "x"); }
-  if (IS_H && level() >= 2 && !c.bear && S.sf && S.sf.end > S.clock) { c.star = true; c.line = "Sternengestalt hält an"; log("Sternengestalt (Bogenschütze) hält an: Leuchtpfeil in jedem Zug.", "x"); }
+  if (IS_H && level() >= 2 && !c.bear && S.sf && S.sf.end > S.clock) { c.star = true; c.line = "Sternengestalt hält an"; log("Sternengestalt (" + SGN[sgKey()].n + ") hält an: " + SGN[sgKey()].d + ".", "x"); }
   else if (IS_H && level() >= 2 && !c.bear) {
-    if (S.ws > 0 || SM) { if (!SM) S.ws--; S.sf = { end: S.clock + 600000 }; c.star = true; c.line = "Sternengestalt: Bogenschütze!"; UI.magic = performance.now() + 720; log("Sternengestalt (Bogenschütze): Leuchtpfeil in jedem Zug.", "x"); }
+    if (S.ws > 0 || SM) { if (!SM) S.ws--; S.sf = { end: S.clock + 600000, c: sgKey() }; c.star = true; c.line = "Sternengestalt: " + SGN[sgKey()].n + "!"; UI.magic = performance.now() + 720; log("Sternengestalt (" + SGN[sgKey()].n + "): " + sgD(sgKey()) + ".", "x"); }
   }
   // Boss-Intro (09.11.): erst lesen lassen, dann kaempfen; danach liegt kein Textfenster mehr ueber dem Gegner
   const intro = bubble.text && bubble.at && performance.now() - bubble.at < 200 && m.boss;
@@ -11443,7 +11494,8 @@ function chooseAction(i) {
     else if (o.k === "guid") { c.guidUsed = 1; c.bi = 4; UI.magic = now + 720; c.line = "Anleitung: nächster Wurf +1W4"; log(N + ": Anleitung, der nächste Wurf bekommt +1W4.", "x"); }
     else if (o.k === "fg") { S.fg--; c.fgOn = 1; UI.magic = now + 720; c.line = (IS_AM ? "Wachstumsschub" : "Geistesblitz") + ": nächster Angriff +" + Math.max(1, mod(MST())); log(N + ": Geistesblitz (" + S.fg + "/" + fgMax() + " übrig), der nächste Angriff bekommt +INT.", "x"); }
     else if (o.k === "reck") { c.reck = 1; c.line = "Rücksichtslos: Vorteil, aber offen für Gegenangriffe"; }
-    else if (o.k === "star") { if (!SM) S.ws--; S.sf = { end: S.clock + 600000 }; c.star = true; UI.magic = now + 720; c.line = "Sternengestalt: Bogenschütze!"; log("Sternengestalt (Bogenschütze): Leuchtpfeil in jedem Zug.", "x"); }
+    else if (o.k === "star") { if (!SM) S.ws--; S.sf = { end: S.clock + 600000, c: sgKey() }; c.star = true; UI.magic = now + 720; c.line = "Sternengestalt: " + SGN[sgKey()].n + "!"; log("Sternengestalt (" + SGN[sgKey()].n + "): " + sgD(sgKey()) + ".", "x"); }
+    else if (o.k === "sbwechsel") { const ks = Object.keys(SGN), nk = ks[(ks.indexOf(sgKey()) + 1) % ks.length]; S.sf.c = nk; S.sfSel = nk; c.bonus = true; c.line = "Sternbild: " + SGN[nk].n + "!"; UI.magic = now + 720; log("Funkelnde Sternbilder: " + SGN[nk].n + " (" + sgD(nk) + ").", "x"); }
     c.line = c.line.replace(/^, /, "");
     if (UI.combat !== c || c.m.hp <= 0) return;   // Feenschritt im Sommer kann den Kampf beenden
     return askAction(c, 0);
@@ -11463,7 +11515,7 @@ function chooseAction(i) {
   else if (o.k === "wunden") {
     const g = S.slots.findIndex(n => n > 0); S.slots[g]--;
     const h = Math.min(S.hpMax - S.hp, healAmt(g + 1, 8) + mod(S.stats.WIS)); S.hp += h; UI.magic = now + 720;
-    UI.fx.push({ s: "+" + h, x: 64, y: 100, c: "#8fd17a", t: now }); c.line = "Wunden heilen (G" + (g + 1) + ") +" + h;
+    UI.fx.push({ s: "+" + h, x: 64, y: 100, c: "#8fd17a", t: now }); c.line = "Wunden heilen (G" + (g + 1) + ") +" + h; { const kh = kelchHeal(now); if (kh) c.line += " (Kelch +" + kh + ")"; }
   }
   else if (o.k === "chill") chillTouch(c, now);
   else if (o.k === "dfae") { S.dm--; c.fae = 4; if (IS_R) UI.spell = now + 600; else UI.magic = now + 720; c.line = "Feenfeuer (" + (IS_R ? "Feenmagie" : "Drow-Magie") + "): " + m.n + " leuchtet, Vorteil auf die Angriffe"; }
@@ -11662,7 +11714,8 @@ function optInfo(o, c) {
     gb: () => "Lenkendes Geschoss 4W6 gleißend, nächster Angriff Vorteil",
     flamme: () => "Zaubertrick: " + (L >= 17 ? 4 : L >= 11 ? 3 : L >= 5 ? 2 : 1) + "W8 Feuer",
     bark: () => L >= 3 && S.slots.some((x, g) => g >= 1 && x > 0) ? "Borkenhaut: RK mindestens 16 bis Kampfende (Platz G2+)" : "Maske der Wildnis: weicht dem nächsten Angriff aus",
-    star: () => "Bonus: Sternengestalt, Leuchtpfeil 1W8 + WEI jede Runde",
+    star: () => "Bonus: Sternengestalt (" + SGN[sgKey()].n + "): " + sgD(sgKey()),
+    sbwechsel: () => "Bonus: nächstes Sternbild (Bogenschütze, Kelch, Drache)",
     rage: () => "Bonus: +" + rageDmg() + (IS_G ? " Schaden, Totem des Bären: Gegner richten halb so viel aus, aber keine Zauber im Rausch" : " Axtschaden, Gegner treffen schwächer"),
     gift: () => "Zaubertrick Giftsprühen: KON-Rettung, sonst " + cantripDice() + "W12 Gift (Untote immun)",
     bear: () => "Bonus: Wildgestalt " + TF[formSel()].n + ", " + formHpMax(formSel()) + " Form-TP, " + TF[formSel()].atk + " statt Zauber (" + S.ws + " übrig)",
@@ -11724,10 +11777,12 @@ function bossSpecial(c, now) {
   if (c.dodge) { c.dodge = false; UI.dodge = now + 700; c.line = name + "! " + N + " ist schon weg."; return true; }
   // Boss-Beute schuetzt: netzfest gegen Netz, Bewegungsfreiheit gegen Laehmung (der Kaelteschaden bleibt) und Verlangsamen
   if ((k === "netz" && gearFx("netzfest")) || (k === "langsam" && gearFx("frei"))) { c.line = name + "! Es perlt an " + N + " ab."; return true; }
+  if (IS_H && c.star && sgKey() === "drache" && level() >= 10 && (k === "netz" || k === "laehmung" || k === "langsam")) { c.line = name + "! Helena schwebt darüber."; return true; }
+  const drk = d => IS_H && c.star && sgKey() === "drache" && d < 10 ? 10 : d;   // Drache: Wurf unter 10 zaehlt als 10
   const st = { netz: "DEX", laehmung: "CON", langsam: "WIS", odem: "DEX" }[k];
   const poi = ((m.spD && m.spD[k]) === "Gift");   // Gift (5e): Zwerge Resistenz und Vorteil auf den Rettungswurf, Amanita giftfest; wer scheitert, ist vergiftet (Nachteil auf Angriffe, 3 Züge)
   // Brannoc: Gefahrensinn ab Level 2 (GES-Rettung mit Vorteil), Kampfrausch: STÄ und KON mit Vorteil (im Prototyp: KON)
-  const adv = (IS_R && ((st === "DEX" && hatFkt("gefahrensinn")) || (st === "CON" && c.rage))) || (poi && DW), r = (adv ? Math.max(rnd(20), rnd(20)) : rnd(20)) + mod(S.stats[st]) + (IS_R && (st === "DEX" || st === "CON") ? prof() : 0) + tFx("rett"), ok = r >= dc || (poi && (IS_AM || gearFx("giftfest") > 0 || petIs("moosa")));
+  const adv = (IS_R && ((st === "DEX" && hatFkt("gefahrensinn")) || (st === "CON" && c.rage))) || (poi && DW), r = drk(adv ? Math.max(rnd(20), rnd(20)) : rnd(20)) + mod(S.stats[st]) + (IS_R && (st === "DEX" || st === "CON") ? prof() : 0) + tFx("rett"), ok = r >= dc || (poi && (IS_AM || gearFx("giftfest") > 0 || petIs("moosa")));
   const rageHalf = d => poi ? (IS_AM || gearFx("giftfest") > 0 || petIs("moosa") ? 0 : DW ? Math.max(1, Math.floor(d / 2)) : d) : d;
   if (k === "netz") { if (!ok) c.web = 1; c.line = ok ? name + "! " + N + " reißt sich los." : name + "! " + N + " hängt fest (Nachteil)."; }
   else if (k === "langsam") { if (!ok) c.slow = 2; c.line = ok ? name + "! " + N + " schüttelt es ab." : name + "! " + N + " wird träge."; }
@@ -12134,7 +12189,7 @@ function starArrow(c, now) {
 function healingWord(c, now) {
   const i = S.slots.findIndex(n => n > 0); if (i < 0) { c.line += ", keine Plätze für Heilendes Wort"; return; }
   S.slots[i]--; const h = Math.min(S.hpMax - S.hp, healAmt(i + 1, 4) + castMod()); S.hp += h;
-  UI.fx.push({ s: "+" + h, x: 64, y: 100, c: "#8fd17a", t: now }); c.line += ", Heilendes Wort +" + h;
+  UI.fx.push({ s: "+" + h, x: 64, y: 100, c: "#8fd17a", t: now }); c.line += ", Heilendes Wort +" + h; { const kh = kelchHeal(now); if (kh) c.line += " (Kelch +" + kh + ")"; }
 }
 // Borkenhaut (Schütteln, ab Level 3, Platz ab Grad 2): RK mindestens 16 bis zum Kampfende. Sonst einmal je Kampf Maske der Wildnis (weicht aus)
 function barkskin() {
@@ -12358,7 +12413,7 @@ const ASI_PY = { 4: { DEX: 2 }, 8: { DEX: 1, WIS: 1 }, 12: { WIS: 2 }, 16: { CON
 const ASI_MQ = { 4: { DEX: 2 }, 8: { WIS: 2 }, 12: { CON: 2 }, 16: { WIS: 2 }, 19: { CON: 2 } };
 // Helena: Druidin im Zirkel der Sterne
 const UNLOCK_H = {
-  2: ["Sternengestalt (Bogenschütze)", "Sternenkarte: Lenkendes Geschoss"], 3: ["Borkenhaut", "Mondstrahl"], 5: ["Flammen erzeugen 2W8", "Herbeigerufener Blitz"],
+  2: ["Sternengestalt (Bogen, Kelch, Drache)", "Sternenkarte: Lenkendes Geschoss"], 3: ["Borkenhaut", "Mondstrahl"], 5: ["Flammen erzeugen 2W8", "Herbeigerufener Blitz"],
   6: ["Kosmisches Omen"], 10: ["Funkelnde Sternbilder: Leuchtpfeil 2W8"], 11: ["Flammen erzeugen 3W8"], 14: ["Voller Sterne: halber Waffenschaden"], 17: ["Flammen erzeugen 4W8"],
 };
 function checkLevel() {
@@ -12538,6 +12593,7 @@ function onHold() {
     else if (item === "Reittier") { UI.mode = "stall"; UI.stSel = 0; UI.stView = 0; UI.stBtn = 0; }
     else if (item === "Charakterbogen") { const sh = document.querySelector('[aria-label="Charakterbogen"]'); if (sh && sh.scrollIntoView) sh.scrollIntoView({ behavior: "smooth", block: "start" }); say("Der Charakterbogen steht neben dem Gerät."); }
     else if (item === "Tierform") { formState(); UI.mode = "formen"; UI.rf = Math.max(0, formListe().indexOf(S.form) + (S.wf ? 1 : 0)); }
+    else if (item === "Sternengestalt") { wfPruefen(); UI.mode = "sterne"; UI.rg = Math.max(0, Object.keys(SGN).indexOf(sgKey()) + (sgOn() ? 1 : 0)); }
     else if (item === "Wechseln") { UI.mode = "hall"; UI.hallSal = "wechsel"; UI.hallSel = 0; UI.wechselArm = ""; UI.wechselFrom = 1; }
     else if (item === "Pause") pauseBtn.click();
     else if (item === "Ton") { soundBtn.click(); UI.mode = "menu"; }
@@ -12995,7 +13051,7 @@ const MP = (() => {
   // ---- Duell: Seed + zwei Schnappschuesse + Haltungen -> Ergebnis (gleich in jedem Spiel). Stufen angleichen auf das Level des Schwaecheren ----
   function fighter(s, h, lmin) {
     const sm = stanceMod(h), r = Math.min(1, lmin / s.l);
-    return { n: s.n || s.c, hpMax: Math.max(1, Math.floor(s.hp * r)), ac: s.ac + sm.ac, ab: s.ab + sm.ab - Math.floor((s.l - lmin) / 4), na: s.na, dd: s.dd, dm: Math.floor(s.dm * r) };
+    return { n: s.n || s.c, hpMax: Math.max(1, Math.floor(s.hp * r)), ac: s.ac + sm.ac, ab: s.ab + sm.ab - Math.max(0, Math.floor((s.l - lmin) / 4)), na: s.na, dd: s.dd, dm: Math.floor(s.dm * r) };
   }
   function duel(A, ha, B, hb, seed, opts) {
     opts = opts || {};
@@ -13027,7 +13083,7 @@ const MP = (() => {
   // Der Boss ist knapp ueber dem Eichheld: ein durchschnittlicher Held gewinnt etwa jede zweite Woche, schwach ausgeruestete seltener, gut ausgeruestete fast immer
   function bossStats(L, wk) {
     const s = weekSeed(wk), v = s % 5, h = refHero(L), big = v % 2 === 1;
-    return { c: "boss", l: L, hp: Math.round(h.hp * (108 + v * 3) / 100), ac: h.ac, ab: h.ab - 1, na: h.na, dd: big ? 10 : 8, dm: h.dm - (big ? 2 : 1) };
+    return { c: "boss", l: L, hp: Math.round(h.hp * (114 + v * 3) / 100), ac: h.ac, ab: h.ab - 1, na: h.na, dd: big ? 10 : 8, dm: h.dm - (big ? 2 : 1) };
   }
   function bossFight(snap, stance, wk, pid, bossName) {
     const boss = bossStats(snap.l, wk); boss.n = bossName || "Boss"; const seed = hash32("wb|" + wk + "|" + pid);
@@ -13149,29 +13205,47 @@ const MP = (() => {
   /* MP-LIVE-CORE */
   // ---- Live-Raid (11.11.): 2 bis 4 Spieler gleichzeitig gegen einen Boss. Rundenweise, jeder waehlt je Runde eine Haltung. Zustand = Seed + Aktionsprotokoll, alle rechnen gleich ----
   const LIVE_MIN = 2, LIVE_MAX = 4, LIVE_ROUNDS = 20, LIVE_TIME = 20000, LIVE_KOSTEN = 10, LIVE_HPF = [0, 1, 2.6, 3.9, 5.2];
-  function liveInit(party, seed, wk, bossName) {
+  // ---- Raid-Dungeons (24.12., Sebastian; Konzept multiplayer_raid_siegel): ein Dungeon je Woche aus der Kalenderwoche, Boss mit zwei Phasen (ab 50 % TP). Alles aus Seed und Rundennummer, keine Funkpakete ----
+  const RAID_DG = [
+    { id: "rda", n: "Archiv der Flamme", boss: "Der Lebende Katalog", regel: "Vorsicht schützt: Flammenschaden gegen Vorsicht −50 %.", p2: "Phase 2: Jede 3. Runde lädt der Boss auf, die Runde danach schlägt er doppelt zu." },
+    { id: "rdh", n: "Hort des Schnarchenden Drachen", boss: "Brösel, der Schnarchende", regel: "Goldrausch: Jede 3. Runde regnet es Münzen, wer Angriff wählt, sammelt und setzt aus.", p2: "Phase 2: Der Boss verschlingt seinen Kuchenvorrat, heilt einmal um 15 % und greift danach öfter an." }
+  ];
+  const raidDg = wk => RAID_DG[hash32("raiddg|" + wk) % RAID_DG.length];
+  const liveSw = (seed, rn) => ["a", "b", "v"][hash32(seed + "|sw|" + rn) % 3];   // Schwachstelle der Runde (nur Phase 1): wer diese Haltung waehlt, macht doppelten Schaden
+  function liveInit(party, seed, wk, bossName, dgOn) {
     const n = party.length, L = Math.max(1, Math.round(party.reduce((a, p) => a + p.s.l, 0) / n)), b = bossStats(L, wk);
     const ps = party.map(p => { const f = fighter(p.s, "b", 99); return { i: p.i, n: p.n || p.s.n || p.s.c, hp: f.hpMax, max: f.hpMax, ac: p.s.ac, ab: p.s.ab, na: p.s.na, dd: p.s.dd, dm: p.s.dm, h: "b" }; });
     const hp = Math.round(b.hp * LIVE_HPF[n]);
-    return { seed, rnd: 1, end: null, p: ps, boss: { n: bossName || "Boss", hp, max: hp, ac: b.ac, ab: b.ab, na: b.na + n - 1, dd: b.dd, dm: b.dm }, lines: [] };
+    return { seed, rnd: 1, end: null, dg: dgOn ? raidDg(wk).id : "", ph: 1, p: ps, boss: { n: bossName || "Boss", hp, max: hp, ac: b.ac, ab: b.ab, na: b.na + n - 1, dd: b.dd, dm: b.dm }, lines: [] };
   }
   // Eine Runde: erst alle Spieler (Reihenfolge der Spieler-IDs), dann der Boss. acts = { spielerId: haltung }
   function liveStep(st, acts) {
     if (st.end) return st;
     const R = rng(hash32(st.seed + "|" + st.rnd)), B = st.boss, L = [], rn = st.rnd;
     st.p.forEach(p => { p.h = (acts && STANCES[acts[p.i]]) ? acts[p.i] : "b"; });
+    const dg = st.dg || "";
+    if (dg && st.ph === 1 && B.hp * 2 <= B.max) {
+      st.ph = 2;
+      if (dg === "rdh") { B.hp = Math.min(B.max, B.hp + Math.round(B.max * 0.15)); B.na += 1; L.push("R" + rn + ": " + B.n + " verschlingt einen ganzen Kuchen, heilt sich auf " + B.hp + " TP und ist nun hellwach und griesgrämig (Phase 2)."); }
+      else L.push("R" + rn + ": " + B.n + " fängt Feuer: Phase 2, alle drei Runden lädt er auf.");
+    }
+    const sw = dg && st.ph === 1 ? liveSw(st.seed, rn) : null;
+    if (sw) L.push("R" + rn + ": Schwachstelle: " + STANCES[sw] + " (doppelter Schaden).");
     for (const p of st.p) {
       if (p.hp <= 0 || B.hp <= 0) continue; const sm = stanceMod(p.h);
+      if (dg === "rdh" && rn % 3 === 0 && p.h === "a") { L.push("R" + rn + ": Goldrausch: " + p.n + " sammelt Münzen und greift nicht an."); continue; }
       for (let k = 0; k < p.na && B.hp > 0; k++) {
         const roll = R.int(20), crit = roll === 20, hit = roll !== 1 && (crit || roll + p.ab + sm.ab >= B.ac);
-        if (hit) { const dmg = Math.max(1, R.int(p.dd) * (crit ? 2 : 1) + p.dm); B.hp = Math.max(0, B.hp - dmg); L.push("R" + rn + ": " + p.n + " trifft" + (crit ? " kritisch" : "") + " für " + dmg + " Schaden, " + B.n + " hat " + B.hp + " TP."); }
+        if (hit) { const dmg = Math.max(1, R.int(p.dd) * (crit ? 2 : 1) + p.dm) * (sw && p.h === sw ? 2 : 1); B.hp = Math.max(0, B.hp - dmg); L.push("R" + rn + ": " + p.n + " trifft" + (crit ? " kritisch" : "") + " für " + dmg + " Schaden, " + B.n + " hat " + B.hp + " TP."); }
         else L.push("R" + rn + ": " + p.n + " verfehlt.");
       }
     }
-    if (B.hp > 0) for (let k = 0; k < B.na; k++) {
+    const lade = dg === "rda" && st.ph === 2 && rn % 3 === 0, gross = dg === "rda" && st.ph === 2 && rn % 3 === 1;
+    if (lade && B.hp > 0) L.push("R" + rn + ": " + B.n + " lädt auf und greift nicht an.");
+    if (B.hp > 0 && !lade) for (let k = 0; k < B.na; k++) {
       const live = st.p.filter(p => p.hp > 0); if (!live.length) break;
       const t = live[R.int(live.length) - 1], sm = stanceMod(t.h), roll = R.int(20), crit = roll === 20, hit = roll !== 1 && (crit || roll + B.ab >= t.ac + sm.ac);
-      if (hit) { const dmg = Math.max(1, R.int(B.dd) * (crit ? 2 : 1) + B.dm); t.hp = Math.max(0, t.hp - dmg); L.push("R" + rn + ": " + B.n + " trifft " + t.n + " für " + dmg + " Schaden" + (t.hp ? "." : ", " + t.n + " geht zu Boden.")); }
+      if (hit) { let dmg = Math.max(1, R.int(B.dd) * (crit ? 2 : 1) + B.dm); if (gross) dmg *= 2; if (dg === "rda" && t.h === "v") dmg = Math.max(1, Math.ceil(dmg / 2)); t.hp = Math.max(0, t.hp - dmg); L.push("R" + rn + ": " + B.n + " trifft " + t.n + " für " + dmg + " Schaden" + (t.hp ? "." : ", " + t.n + " geht zu Boden.")); }
       else L.push("R" + rn + ": " + B.n + " verfehlt " + t.n + ".");
     }
     st.lines = st.lines.concat(L).slice(-60);
@@ -13179,10 +13253,10 @@ const MP = (() => {
     st.rnd++; return st;
   }
   // Zustand aus Start und Protokoll { runde: { id: haltung } } bis zur offenen Runde rebuilden
-  function liveReplay(party, seed, wk, bossName, acts, upto) {
-    const st = liveInit(party, seed, wk, bossName); for (let r = 1; r < upto && !st.end; r++) liveStep(st, acts[r] || {}); return st;
+  function liveReplay(party, seed, wk, bossName, acts, upto, dgOn) {
+    const st = liveInit(party, seed, wk, bossName, dgOn); for (let r = 1; r < upto && !st.end; r++) liveStep(st, acts[r] || {}); return st;
   }
-  return { LIVE_MIN, LIVE_MAX, LIVE_ROUNDS, LIVE_TIME, LIVE_KOSTEN, liveInit, liveStep, liveReplay, sha256, hmac, utf8, unutf8, hex, unhex, b64u, unb64u, keyFrom, groupId, pack, unpack, rng, hash32, weekId, monthId, prevMonthId, snapOk, STANCES, duel, bossStats, bossFight, BOSS_PTS_MAX, cardOk, cardArr, arrCard, raidFoe, raidRun, raidState, RAID_MIN, RAID_POOL, RAID_ROOMS, ranking, sortBy, groupTotals, BRIEF_TAGE, serial, qr };
+  return { RAID_DG, raidDg, liveSw, LIVE_MIN, LIVE_MAX, LIVE_ROUNDS, LIVE_TIME, LIVE_KOSTEN, liveInit, liveStep, liveReplay, sha256, hmac, utf8, unutf8, hex, unhex, b64u, unb64u, keyFrom, groupId, pack, unpack, rng, hash32, weekId, monthId, prevMonthId, snapOk, STANCES, duel, bossStats, bossFight, BOSS_PTS_MAX, cardOk, cardArr, arrCard, raidFoe, raidRun, raidState, RAID_MIN, RAID_POOL, RAID_ROOMS, ranking, sortBy, groupTotals, BRIEF_TAGE, serial, qr };
 })();
 /* MP-CORE-END */
 // ---------- Multiplayer-MVP (10.11., Sebastian): Freundes-Modus ohne Server ----------
@@ -13191,7 +13265,7 @@ const MP = (() => {
 const MPX = (() => {
   const $o = document.getElementById("mpOv"), $p = $o.querySelector(".panel");
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const DAY = 86400000, DUELL_PUNKTE = { win: 3, draw: 1, loss: 1 }, WB_KOSTEN = 15, BRIEFE_TAG = 3;
+  const DAY = 86400000, DUELL_PUNKTE = { win: 3, draw: 1, loss: 1 }, WB_KOSTEN = 15, BRIEFE_TAG = 3, WB_BEUTE_EXTRA = 1;   // Wochenboss-Sieg: ein Beutewurf mit Bonus +1 (Raid und Live-Raid: +2, also eine Stufe darunter)
   const mp = () => {
     const m = KONTO.mp || (KONTO.mp = {});
     if (!m.pid) { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let id = ""; for (let i = 0; i < 6; i++) id += A[Math.floor((window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 : Math.random()) * 32)]; m.pid = id; }
@@ -13200,10 +13274,42 @@ const MPX = (() => {
     m.act = Math.min(m.act || 0, Math.max(0, m.runden.length - 1));
     m.ctr = m.ctr || 0; m.used = m.used || {}; m.esc = (m.esc || []).filter(e => Date.now() - e.t < 30 * 86400000); m.chal = m.chal || {};
     m.duel = m.duel || { m: 0, dp: 0, pp: 0, w: 0, l: 0, d: 0 }; m.wb = m.wb || { wk: 0, pts: 0, c: "" }; m.sent = m.sent || { day: 0, n: 0 }; m.flags = m.flags || {};
+    m.sg = m.sg || { v: 0, a: 0, w: 0, wv: 0, own: {}, wb: 0, nw: 0 }; m.sg.own = m.sg.own || {};   // Siegel (24.12.): verdient gesamt, ausgegeben gesamt (Stand = Differenz), Woche und diese Woche verdient
     return m;
   };
   const rd = () => { const m = mp(); return m.runden[m.act] || null; };
   const now = () => Date.now();
+  // ---- Siegel und Siegelmeister (24.12., Sebastian; Konzept multiplayer_raid_siegel). Je Konto, nicht handelbar, Wochenlimit 12. Einkauf auch ohne Funk. ----
+  const SIEGEL_LIMIT = 12, SG_SIEGER = 3, SG_TEIL = 1, SG_WOCHENBOSS = 1;
+  const siegelStand = () => { const g = mp().sg; return Math.max(0, g.v - g.a); };
+  function siegelGut(n) {
+    const g = mp().sg, wk = MP.weekId(now()); if (g.w !== wk) { g.w = wk; g.wv = 0; }
+    const ok = Math.max(0, Math.min(n, SIEGEL_LIMIT - g.wv)); g.v += ok; g.wv += ok; return ok;
+  }
+  const SG_WARE = [
+    { id: "rahmen", n: "Rahmen für die Punktekarte", p: 6, once: 1 }, { id: "titel", n: "Titel \"Siegelträger\"", p: 8, once: 1 }, { id: "wappen", n: "Wappen der Runde", p: 10, once: 1 },
+    { id: "plakette", n: "Trophäen-Plakette (nur Beweis)", p: 10, once: 1 }, { id: "booster", n: "Karten-Booster Raid-Edition", p: 8 },
+    { id: "ei_rda", n: "Raid-Ei: Archiv der Flamme (Platzhalter-Ei)", p: 20 }, { id: "ei_rdh", n: "Raid-Ei: Hort des Schnarchenden Drachen (Platzhalter-Ei)", p: 20 },
+    { id: "reit", n: "Raid-Reittier oder Pet (Platzhalter, nur hier)", p: 40, once: 1 }, { id: "neuwurf", n: "Wochenboss-Neuwurf (einmal je Woche)", p: 5, week: 1 }
+  ];
+  function siegelKauf(id) {
+    const g = mp().sg, w = SG_WARE.find(x => x.id === id), wk = MP.weekId(now());
+    if (!w) return fail("Unbekannte Ware."); if (w.once && g.own[id]) return fail("Das hast du schon.");
+    if (w.week && g.nw === wk) return fail("Diese Woche schon genutzt."); if (siegelStand() < w.p) return fail("Zu wenig Siegel (" + w.p + " nötig).");
+    if (id === "neuwurf" && S.mpWb !== wk) return fail("Du hast den Wochenboss diese Woche noch nicht gewagt.");
+    g.a += w.p;
+    if (w.once) g.own[id] = 1; if (w.week) g.nw = wk;
+    if (id === "booster") packAdd("Siegelmeister", 0);
+    else if (id === "neuwurf") S.mpWb = 0;
+    else if (id.indexOf("ei_") === 0) { const ek = Object.values(EGG_SPEC).map(e => e.k); KONTO.eggs.push(ek[MP.hash32("raidei|" + id + "|" + g.a) % ek.length]); }
+    log("Siegelmeister: " + w.n + " für " + w.p + " Siegel.", "x"); save2(); updateSheet(); U.msg = w.n + " gekauft.";
+  }
+  function viewSiegel() {
+    const g = mp().sg, wk = MP.weekId(now()), wv = g.w === wk ? g.wv : 0;
+    return "<h3>Siegelmeister</h3><p>Du hast <b>" + siegelStand() + "</b> Siegel (diese Woche verdient " + wv + " von " + SIEGEL_LIMIT + "). Siegel gibt es für Gruppen-Raids (Sieg " + SG_SIEGER + ", Teilnahme " + SG_TEIL + ") und den Wochenboss (" + SG_WOCHENBOSS + "). Sie gehören zum Konto und lassen sich nicht tauschen.</p>" +
+      '<table class="mpt">' + SG_WARE.map(w => '<tr><td>' + esc(w.n) + "</td><td>" + w.p + ' Siegel</td><td>' + (w.once && g.own[w.id] ? "besitzt du" : '<button data-a="sbuy" data-id="' + w.id + '"' + (siegelStand() < w.p ? " disabled" : "") + ">Kaufen</button>") + "</td></tr>").join("") + "</table>" +
+      '<p class="note">Namen, Preise und Raid-Wesen sind Beispiele (Prototyp). Raid-Eier sind vorerst Platzhalter-Eier, bis die echten Raid-Wesen da sind.</p>';
+  }
   const myName = () => (mp().name || "").trim().slice(0, 20) || "Spieler";
   const duelRoll = () => { const d = mp().duel, cur = MP.monthId(now()); if (d.m !== cur) { d.pp = d.m === MP.prevMonthId(cur) ? d.dp : 0; d.dp = 0; d.m = cur; } return d; };
   const nearDie = d => [4, 6, 8, 10, 12].reduce((a, b) => Math.abs(b - d) < Math.abs(a - d) ? b : a, 8);
@@ -13313,9 +13419,10 @@ const MPX = (() => {
     S.need[1] -= WB_KOSTEN; S.mpWb = wk;
     const r = MP.bossFight(snap, stance, wk, m.pid, B.n);
     if (m.wb.wk !== wk || r.pts > m.wb.pts) m.wb = { wk, pts: r.pts, c: CID };
-    if (r.won) m.flags.w1 = 1;
+    if (r.won) { m.flags.w1 = 1; gainLoot(true, null, WB_BEUTE_EXTRA); log("Wochenboss-Beute geholt (ein Beutewurf, eine Stufe unter dem Raid).", "x"); }   // 24.12. Beute
+    if (r.won && m.sg.wb !== wk) { m.sg.wb = wk; const sg = siegelGut(SG_WOCHENBOSS); if (sg) log("Siegel erhalten: " + sg + " (Wochenboss).", "x"); }   // 24.12. Siegel
     log("Wochenboss " + B.n + ": " + (r.won ? "besiegt" : "nicht besiegt") + ", " + r.pts + " Punkte.", "x");
-    setOut("Wochenboss " + B.n + ": " + r.pts + " von " + MP.BOSS_PTS_MAX + " Punkten", showReplay(r.res, snap.n, B.n), "", (r.won ? "Besiegt! " : "Der Boss steht noch. ") + "Teile deine Punktekarte (Reiter Rangliste), damit die Runde vergleichen kann. Der Boss hat TP " + r.boss.hp + " und RK " + r.boss.ac + ".");
+    setOut("Wochenboss " + B.n + ": " + r.pts + " von " + MP.BOSS_PTS_MAX + " Punkten", showReplay(r.res, snap.n, B.n), "", (r.won ? "Besiegt! Die Beute steht im Protokoll. " : "Der Boss steht noch. ") + "Teile deine Punktekarte (Reiter Rangliste), damit die Runde vergleichen kann. Der Boss hat TP " + r.boss.hp + " und RK " + r.boss.ac + ".");
     save2(); updateSheet(); checkAch();
   }
   // ---- Wochen-Raid: alle in der Runde laufen allein durch denselben Dungeon, die Schadensanteile am Endboss fuellen einen gemeinsamen Pool (mindestens 4 Charaktere) ----
@@ -13478,7 +13585,7 @@ const MPX = (() => {
   const lvId = () => mp().pid, lvInParty = () => !!(LV.g && LV.g.party && LV.g.party.some(p => p.i === lvId()));
   function lvRecompute() {
     const g = LV.g; LV.st = null; if (!g || g.st !== "fight") return;
-    try { LV.st = MP.liveReplay(g.party, g.seed, g.wk, g.bn, g.acts || {}, g.rnd); } catch (e) { LV.err = "Kampfstand nicht lesbar."; }
+    try { LV.st = MP.liveReplay(g.party, g.seed, g.wk, g.bn, g.acts || {}, g.rnd, true); } catch (e) { LV.err = "Kampfstand nicht lesbar."; }
     if (g.rnd !== LV.roundSeen) { LV.roundSeen = g.rnd; LV.roundAt = Date.now(); }
   }
   function lvGoodG(g) {
@@ -13537,7 +13644,7 @@ const MPX = (() => {
     const r = rd(); if (!LV.host || !LV.g || LV.g.st !== "lobby") return;
     const party = [{ i: lvId(), n: myName(), s: mySnap() }]; Object.values(LV.p).filter(x => x.i !== lvId() && x.rd === 1).forEach(x => party.push({ i: x.i, n: String(x.n || "").slice(0, 20), s: x.s }));
     party.sort((a, b) => (a.i < b.i ? -1 : 1)); if (party.length < MP.LIVE_MIN) return fail("Mindestens " + MP.LIVE_MIN + " Spieler müssen bereit sein."); if (party.length > MP.LIVE_MAX) party.length = MP.LIVE_MAX;
-    const wk = MP.weekId(now()), g = { r: LV.room, h: lvId(), st: "fight", party, seed: LV.room + "-" + MP.hash32(now() + "|" + Math.random()), wk, bn: raidBoss(wk).n, rnd: 1, acts: {}, t0: now(), t: now() };
+    const wk = MP.weekId(now()), g = { r: LV.room, h: lvId(), st: "fight", party, seed: LV.room + "-" + MP.hash32(now() + "|" + Math.random()), wk, bn: MP.raidDg(wk).boss, rnd: 1, acts: {}, t0: now(), t: now() };
     try { if (LV.fk) { LV.g = g; frBundle(); } else await lvPut(r, "Lg-" + LV.room, "G", g); LV.g = g; lvRecompute(); } catch (e) { fail("Start fehlgeschlagen (" + e.message + ")."); }
   }
   async function lvAct(s) { if (!LV.g || LV.g.st !== "fight" || !LV.st || LV.st.end || !MP.STANCES[s]) return; LV.me.a[LV.g.rnd] = s; try { await lvSendP(); } catch (e) { fail("Senden fehlgeschlagen (" + e.message + ")."); } }
@@ -13547,7 +13654,15 @@ const MPX = (() => {
   }
   function lvLoot() {
     const m = mp(), g = LV.g, k = "LV:" + (g && g.seed); if (!g || !LV.st || LV.st.end !== "win" || !lvInParty() || m.used[k]) return fail("Keine Beute offen.");
-    m.used[k] = now(); m.flags.lv1 = 1; gainLoot(true, null, 2); log("Live-Raid gegen " + g.bn + " gewonnen, Beute geholt.", "x"); save2(); updateSheet(); checkAch(); U.msg = "Beute geholt, sie steht im Rucksack.";
+    m.used[k] = now(); m.flags.lv1 = 1; gainLoot(true, null, 2); const sg = siegelGut(SG_SIEGER); log("Live-Raid gegen " + g.bn + " gewonnen, Beute geholt" + (sg ? ", " + sg + " Siegel" : "") + ".", "x"); save2(); updateSheet(); checkAch(); U.msg = "Beute geholt, sie steht im Rucksack." + (sg ? " Dazu " + sg + " Siegel." : " Das Wochenlimit für Siegel ist erreicht.");
+  }
+  function lvSiegel() {   // Teilnahme: Niederlage oder Zeitablauf geben 1 Siegel, einmal je Kampf
+    const m = mp(), g = LV.g, k = "LS:" + (g && g.seed); if (!g || !LV.st || !LV.st.end || LV.st.end === "win" || !lvInParty() || m.used[k]) return fail("Kein Siegel offen.");
+    m.used[k] = now(); const sg = siegelGut(SG_TEIL); log("Live-Raid gegen " + g.bn + " nicht gewonnen, " + (sg ? sg + " Siegel für die Teilnahme." : "Siegel-Wochenlimit erreicht."), "x"); save2(); updateSheet(); U.msg = sg ? "Teilnahme: " + sg + " Siegel." : "Das Wochenlimit für Siegel ist erreicht.";
+  }
+  function dgInfo(st, g) {
+    const d = MP.RAID_DG.find(x => x.id === st.dg); if (!d) return "";
+    return '<p class="note"><b>' + esc(d.n) + "</b> · Phase " + st.ph + (st.ph === 1 ? " (ab 50 % TP Phase 2)" : "") + "<br>" + esc(d.regel) + (st.ph === 2 ? "<br>" + esc(d.p2) : "") + (!st.end && st.ph === 1 ? "<br>Schwachstelle in Runde " + st.rnd + ": <b>" + MP.STANCES[MP.liveSw(st.seed, st.rnd)] + "</b> (doppelter Schaden)" : "") + "</p>";
   }
   function viewLive() {
     const r = rd(); if (!r) return '<p class="note">Erst eine Runde anlegen.</p>'; if (!fbOn() && !LV.fk) return '<p class="mpmsg">Live braucht den Server (Online-Abgleich).</p>';
@@ -13563,14 +13678,14 @@ const MPX = (() => {
     }
     if (!st) return head + err + "<p>Kampf wird geladen …</p>";
     const B = st.boss, inP = lvInParty(), me = st.p.find(p => p.i === lvId()), myA = LV.me.a[g.rnd];
-    let h = head + "<p><b>" + esc(B.n) + "</b> · Raum " + esc(LV.room) + "</p>" + err + '<div class="mpbar" aria-label="Boss-TP"><i style="width:' + Math.round(100 * B.hp / B.max) + '%"></i></div><p class="note">Boss ' + B.hp + " / " + B.max + " TP, RK " + B.ac + ", " + B.na + " Angriffe</p>" +
+    let h = head + "<p><b>" + esc(B.n) + "</b> · Raum " + esc(LV.room) + "</p>" + err + '<div class="mpbar" aria-label="Boss-TP"><i style="width:' + Math.round(100 * B.hp / B.max) + '%"></i></div><p class="note">Boss ' + B.hp + " / " + B.max + " TP, RK " + B.ac + ", " + B.na + " Angriffe</p>" + dgInfo(st, g) +
       '<table class="mpt">' + st.p.map(p => row(p.n + (p.i === lvId() ? " (du)" : ""), cName(((g.party.find(q => q.i === p.i) || {}).s || {}).c) + (p.hp > 0 ? "" : ", am Boden"), p.hp + " / " + p.max + " TP")).join("") + "</table>";
     if (!st.end) {
       h += "<p><b>Runde " + g.rnd + "</b> · noch <span id=\"mpTm\">" + MP.LIVE_TIME / 1000 + "</span> s</p>";
       if (inP && me && me.hp > 0) h += '<div class="row">' + Object.entries(MP.STANCES).map(([k, v]) => '<button data-a="lact" data-s="' + k + '" aria-pressed="' + (myA === k) + '">' + v + "</button>").join("") + '</div><p class="note">' + (myA ? "Gewählt: " + MP.STANCES[myA] + ". Der Host wertet die Runde aus, sobald alle gewählt haben oder die Zeit abläuft (dann gilt Ausgewogen)." : "Angriff: +2 Treffer, −2 RK. Vorsicht: −2 Treffer, +2 RK.") + "</p>";
       else h += '<p class="note">' + (inP ? "Du liegst am Boden, schau den anderen zu." : "Du schaust zu.") + "</p>";
     } else {
-      h += '<div class="mpout"><h3>' + (st.end === "win" ? "Sieg!" : st.end === "loss" ? "Niederlage" : "Unentschieden: die Zeit ist abgelaufen") + "</h3>" + (st.end === "win" && inP ? (mp().used["LV:" + g.seed] ? '<p class="note">Beute geholt.</p>' : '<p><button data-a="lloot">Beute abholen</button></p>') : "") + "</div>";
+      h += '<div class="mpout"><h3>' + (st.end === "win" ? "Sieg!" : st.end === "loss" ? "Niederlage" : "Unentschieden: die Zeit ist abgelaufen") + "</h3>" + (st.end === "win" && inP ? (mp().used["LV:" + g.seed] ? '<p class="note">Beute geholt.</p>' : '<p><button data-a="lloot">Beute und Siegel abholen</button></p>') : st.end && inP ? (mp().used["LS:" + g.seed] ? '<p class="note">Teilnahme-Siegel geholt.</p>' : '<p><button data-a="lsiegel">Teilnahme-Siegel abholen</button></p>') : "") + "</div>";
     }
     h += '<div class="mplog">' + st.lines.slice(-10).map(l => "<p>" + esc(l) + "</p>").join("") + '</div><p><button data-a="lleave">' + (st.end ? "Raum schließen" : "Raum verlassen") + "</button></p>";
     return h;
@@ -13986,7 +14101,7 @@ const MPX = (() => {
   function frAssemble() {
     const b = F.rbun; if (!b || !LV.fk || LV.room !== b.rm || (LV.g && LV.g.st === "fight")) return;
     const party = b.ids.map(id => F.rsn[id]); if (party.some(p => !p)) return; if (!b.ids.includes(lvId())) return;
-    LV.g = { r: b.rm, h: LV.g.h, st: "fight", party: party.map(p => ({ i: p.i, n: p.n, s: p.s })), seed: b.seed, wk: b.wk, bn: raidBoss(b.wk).n, rnd: 1, acts: {}, t0: now(), t: now() };
+    LV.g = { r: b.rm, h: LV.g.h, st: "fight", party: party.map(p => ({ i: p.i, n: p.n, s: p.s })), seed: b.seed, wk: b.wk, bn: MP.raidDg(b.wk).boss, rnd: 1, acts: {}, t0: now(), t: now() };
     party.forEach(p => { LV.p[p.i] = Object.assign(LV.p[p.i] || { a: {}, rd: 1 }, { i: p.i, n: p.n, s: p.s }); });
     lvRecompute(); flog("Funk-Raid beginnt: " + party.map(p => p.n).join(", ") + " gegen " + LV.g.bn + "."); F.dirty = true;
   }
@@ -14096,7 +14211,7 @@ const MPX = (() => {
     return h;
   }
   // ---- Darstellung ----
-  const TABS = [["runde", "Runde"], ["duell", "Duell"], ["boss", "Wochenboss"], ["raid", "Raid"], ["live", "Live"], ["funk", "Funk"], ["tausch", "Tausch"], ["rang", "Rangliste"]];
+  const TABS = [["runde", "Runde"], ["duell", "Duell"], ["boss", "Wochenboss"], ["raid", "Raid"], ["live", "Live"], ["siegel", "Siegel"], ["funk", "Funk"], ["tausch", "Tausch"], ["rang", "Rangliste"]];
   const stanceSel = id => '<select id="' + id + '">' + Object.entries(MP.STANCES).map(([k, v]) => '<option value="' + k + '"' + (k === "b" ? " selected" : "") + ">" + v + "</option>").join("") + "</select>";
   const gbOptions = () => { const r = rd(); return r ? Object.entries(r.gb).filter(([id]) => id !== mp().pid).map(([id, g]) => '<option value="' + id + '">' + esc(g.n) + " (" + esc(cName(g.c)) + ")</option>").join("") : ""; };
   const itemOptions = pred => tradeList().map((e, i) => ({ e, i })).filter(x => pred(x.e.it)).map(x => '<option value="' + x.i + '">' + esc(x.e.it.n) + " (" + RAR[x.e.it.r] + (x.e.src === "chest" ? ", Truhe" : "") + ")</option>").join("");
@@ -14120,6 +14235,7 @@ const MPX = (() => {
   function viewTab() {
     const m = mp(), r = rd(), wk = MP.weekId(now()), d = duelRoll();
     if (U.tab === "live") return viewLive();
+    if (U.tab === "siegel") return viewSiegel();
     if (U.tab === "funk") return viewFunk();
     if (U.tab === "runde") {
       return '<h3>Spieler</h3><p>Name <input id="mpName" maxlength="20" value="' + esc(m.name) + '" placeholder="Spieler"> <button data-a="name">Speichern</button></p><p class="note">Deine Spieler-ID: <b>' + m.pid + "</b> (gilt für alle Figuren dieses Kontos). Die ID brauchen Freunde, wenn sie dir etwas schicken.</p>" +
@@ -14136,7 +14252,7 @@ const MPX = (() => {
     }
     if (U.tab === "boss") {
       const B = wbBoss(wk), done = S.mpWb === wk, bs = MP.bossStats(level(), wk);
-      return "<h3>Wochenboss (Woche " + (wk % 100) + ")</h3><p><b>" + esc(B.n) + "</b>. Alle in der Runde treffen in dieser Woche auf denselben Boss, in der Stärke ihres Levels. Der Kampf kostet " + WB_KOSTEN + " Energie, du hast einen Versuch pro Figur und Woche.</p><p class=\"note\">Für dein Level " + level() + ": TP " + bs.hp + ", RK " + bs.ac + ". Deine beste Karte diese Woche: " + (m.wb.wk === wk ? m.wb.pts + " Punkte (" + esc(cName(m.wb.c)) + ")" : "keine") + ".</p>" +
+      return "<h3>Wochenboss (Woche " + (wk % 100) + ")</h3><p><b>" + esc(B.n) + "</b>. Alle in der Runde treffen in dieser Woche auf denselben Boss, in der Stärke ihres Levels. Der Kampf kostet " + WB_KOSTEN + " Energie, du hast einen Versuch pro Figur und Woche. Bei einem Sieg gibt es einen Beutewurf (eine Stufe unter dem Raid).</p><p class=\"note\">Für dein Level " + level() + ": TP " + bs.hp + ", RK " + bs.ac + ". Deine beste Karte diese Woche: " + (m.wb.wk === wk ? m.wb.pts + " Punkte (" + esc(cName(m.wb.c)) + ")" : "keine") + ".</p>" +
         (done ? '<p class="note">Mit ' + esc(N) + " hast du diese Woche schon gekämpft.</p>" : "<p>Haltung " + stanceSel("mpWbSt") + ' <button data-a="wb">Kämpfen (' + WB_KOSTEN + " Energie)</button></p>") + '<p class="note">Punkte: bis 700 für den Schaden am Boss, 200 für den Sieg, bis 100 für übrige TP. Teile danach deine Punktekarte (Reiter Rangliste).</p>';
     }
     if (U.tab === "raid") {
@@ -14222,6 +14338,8 @@ const MPX = (() => {
     else if (a === "lact") { lvAct(b.dataset.s).then(render); render(); return; }
     else if (a === "lleave") { lvLeave().then(render); return; }
     else if (a === "lloot") lvLoot();
+    else if (a === "lsiegel") lvSiegel();
+    else if (a === "sbuy") siegelKauf(b.dataset.id);
     else if (a === "card") shareCard();
     else if (a === "fstart") funkStart();
     else if (a === "fstop") funkStop();
@@ -14253,9 +14371,10 @@ const MPX = (() => {
     render();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$o.hidden) { stopScan(); $o.hidden = true; } });
-  const checkHash = () => { if (readInvite(location.hash)) { U.tab = "runde"; mp(); $o.hidden = false; render(); } };
+  const checkHash = () => { if (!MULTIPLAYER_AUS && readInvite(location.hash)) { U.tab = "runde"; mp(); $o.hidden = false; render(); } };
   window.addEventListener("hashchange", checkHash); setTimeout(checkHash, 300);
-  document.getElementById("mpBtn").addEventListener("click", () => { mp(); U.msg = ""; $o.hidden = false; render(); syncRunde(); });
+  if (MULTIPLAYER_AUS) document.getElementById("mpBtn").hidden = true;
+  document.getElementById("mpBtn").addEventListener("click", () => { if (MULTIPLAYER_AUS) return; mp(); U.msg = ""; $o.hidden = false; render(); syncRunde(); });
   // Erfolge (10.11.): erste Schritte im Multiplayer
   ACH.push(
     { id: "mp_duell", n: "Schattenboxen", d: "Den ersten Schattenkampf gegen einen Freund bestritten.", hint: "Menü Runde: einen Schattenkampf starten oder annehmen.", ok: () => !!(KONTO.mp && KONTO.mp.flags && KONTO.mp.flags.d1) },
@@ -14816,10 +14935,11 @@ const BD = (() => {
       if (F.CharBlock.tfKnown) {   // Tierformen (Layout 172e92ee): Stand des Buddys ersetzt den der App
         const bit = (n, i) => (gt(b, n, i >> 3) >> (i & 7)) & 1, kn = {}, sy = [];
         TFK.forEach((k, i) => { if (bit("tfKnown", i)) kn[k] = 1; if (bit("tfSay", i)) sy.push(k); });
-        S.formen = kn; S.fsay = sy; const sel = gt(b, "tfSel"), wf = gt(b, "tfWf"), sf = gt(b, "tfSfEnd");
+        S.formen = kn; S.fsay = sy; const selRaw = gt(b, "tfSel"), sel = selRaw & 63, sgI = selRaw >> 6, wf = gt(b, "tfWf"), sf = gt(b, "tfSfEnd");
         if (sel && TFK[sel - 1]) S.form = TFK[sel - 1]; else delete S.form;
         if (wf && TFK[wf - 1]) S.wf = { k: TFK[wf - 1], end: gt(b, "tfEnd") * 1000, hp: gt(b, "tfHp") }; else delete S.wf;
-        if (sf) S.sf = { end: sf * 1000 }; else delete S.sf;
+        S.sfSel = ["bogen", "kelch", "drache"][sgI] || "bogen";   // Sternbild in den oberen 2 Bits von tfSel
+        if (sf) S.sf = { end: sf * 1000, c: S.sfSel }; else delete S.sf;
       }
       return miss;
     }
@@ -14962,7 +15082,7 @@ const BD = (() => {
       if (F.CharBlock.tfKnown) {   // Tierformen (Layout 172e92ee)
         const kn = [0, 0, 0, 0, 0], sy = [0, 0, 0, 0, 0]; TFK.forEach((k, i) => { if (st.formen && st.formen[k]) kn[i >> 3] |= 1 << (i & 7); if (st.fsay && st.fsay.includes(k)) sy[i >> 3] |= 1 << (i & 7); });
         for (let i = 0; i < 5; i++) { pt(b, "tfKnown", i, kn[i]); pt(b, "tfSay", i, sy[i]); }
-        const ix = k => TFK.indexOf(k) + 1; pt(b, "tfSel", 0, st.form ? ix(st.form) : 0); pt(b, "tfWf", 0, st.wf ? ix(st.wf.k) : 0);
+        const ix = k => TFK.indexOf(k) + 1; pt(b, "tfSel", 0, (st.form ? ix(st.form) : 0) | (Math.max(0, ["bogen", "kelch", "drache"].indexOf((st.sf && st.sf.c) || st.sfSel)) << 6)); pt(b, "tfWf", 0, st.wf ? ix(st.wf.k) : 0);
         pt(b, "tfHp", 0, st.wf ? Math.max(0, Math.min(65535, st.wf.hp | 0)) : 0); pt(b, "tfEnd", 0, st.wf ? Math.floor(st.wf.end / 1000) >>> 0 : 0); pt(b, "tfSfEnd", 0, st.sf ? Math.floor(st.sf.end / 1000) >>> 0 : 0);
       }
     }
