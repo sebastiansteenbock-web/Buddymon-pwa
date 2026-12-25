@@ -129,8 +129,11 @@
         }
       };
       // Uhrzeit setzen (die Firmware hat keine RTC, die Uhr kommt nur vom Handy): eigene Zeile "now=<epoch>;tz=<Sekunden Ost>" wie Buddy.timePart() der App
-      await S.write(timeLine()); await sleep(300); q.length = 0;
-      return await fn(S);
+      // Die Firmware hat nur einen Puffer fuer Zeilen (naechste Zeile ueberschreibt die vorige, bevor die Schleife sie liest): Zeit zweimal mit Abstand senden und am Ende noch zweimal
+      await S.write(timeLine()); await sleep(700); await S.write(timeLine()); await sleep(700); q.length = 0;
+      var res = await fn(S);
+      if (!gone) { await S.write(timeLine()); await sleep(1200); if (!gone) await S.write(timeLine()); await sleep(800); }
+      return res;
     } finally { try { d.gatt.disconnect(); } catch (e) { } }
   }
 
