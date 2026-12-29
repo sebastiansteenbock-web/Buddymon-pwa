@@ -15198,7 +15198,6 @@ const BD = (() => {
         const po = F.KartenSave.packs[2], np = Math.min(30, gt(kart, "packN")), ps = [];
         for (let i = 0; i < np; i++) { const p = po + i * 8, ed = CARD_EDS[kart.u[p]]; if (ed) ps.push({ ed, st: kart.u[p + 1] ? 1 : 0, sd: kart.dv.getUint32(p + 4, true) }); }
         KONTO.packs = ps; KONTO.pity = gt(kart, "pity"); }
-      if (typeof HOME !== "undefined") dgSet(HOME, dgRead(b, HOME));
       return miss;
     }
     // Dex, Bosse, Trophaeen eines Biom-Moduls: b = Block (CharBlock oder AdvKrusch), bioms = Liste der Biom-Zeilen dieses Blocks
@@ -15252,6 +15251,7 @@ const BD = (() => {
         S.sfSel = ["bogen", "kelch", "drache"][sgI] || "bogen";   // Sternbild in den oberen 2 Bits von tfSel
         if (sf) S.sf = { end: sf * 1000, c: S.sfSel }; else delete S.sf;
       }
+      if (typeof HOME !== "undefined") dgSet(HOME, dgRead(b, HOME));   // Heimat-Dungeons der Figur (stand versehentlich in applyAccount: "b is not defined")
       return miss;
     }
     function applyAdv(P, ctx) {
