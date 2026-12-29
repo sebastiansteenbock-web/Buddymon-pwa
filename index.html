@@ -109,7 +109,7 @@
           var reply = async function (ms) { var n = await S.next(ms, function (x) { return asc(x, 0, 4) === "BMXP"; }); return n ? asc(n) : null; };
           var stl = await S.readStatus(), mid = stl && /(?:^|;)id=([^;]+)/.exec(stl), sendId = mid ? mid[1] : id;   // Kennung des verbundenen Geraets (28.12.)
           if (!(await S.write("put=begin;len=" + payload.length + ";crc=" + crc32(payload).toString(16) + ";id=" + sendId))) return "Senden fehlgeschlagen";
-          var r0 = await reply(6000); if (!r0) return "Keine Antwort des Buddys (Firmware v30 nötig?)";
+          var r0 = await reply(6000); if (!r0) return "Keine Antwort des Buddys. Ist am Buddy das Funk-Fenster (Treffpunkt) offen? Dann schließen, sonst Buddy neu starten und neu verbinden.";
           if (r0 !== "BMXP;begin") return "Buddy lehnt ab: " + r0.replace(/^BMXP;err=/, "") + " (gesendet id=" + sendId + ")";
           for (var off = 0; off < payload.length;) {
             var n = Math.min(120, payload.length - off);
