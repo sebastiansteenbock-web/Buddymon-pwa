@@ -648,6 +648,9 @@ const marlaOn = () => !IS_MA && !famOn() && !!(S.beg && S.beg.comp === "marla");
 const sparkyMount = () => IS_RI && level() >= 3 && !!(S.beg && S.beg.mount) && !reitOn();   // Sparky ist Groesse Medium und darf auch im Dungeon Reittier bleiben (Sebastian 13.11.); mit eigenem Reittier laeuft er wieder als Begleiter
 // Reittier-Test (10.11.): S.beg.reit = Id des Reittiers (Platzhalter "pony"), nur ausserhalb von Dungeons; der Tier-Begleiter wird dabei nicht gezeichnet
 const reitOwned = () => MOUNT_IDS.filter(reitHas);
+// Reiten (30.12., Sebastian): Das Reittier wird nur auf Quest, Reise und im Dungeon gezeigt (S.adv). Zuhause steht es im Stall; die Boni
+// richten sich weiter nach dem beim Aufbruch gewaehlten Tier (S.beg.reit).
+const reitVis = () => reitOn() && !!S.adv;
 function inDungeon() { return !!(S.adv && S.adv.dg !== undefined); }
 // Dungeon-Regel (Sebastian 13.11.): Reittiere der Groesse Medium (MOUNT_SIZE "M", z. B. Riesenhamster; Sparky ueber sparkyMount) kommen mit in den Dungeon, groessere warten am Eingang
 function reitOn() { return !!(S.beg && S.beg.reit) && reitHas(S.beg.reit) && (!inDungeon() || reitMedium(S.beg.reit)); }
@@ -680,6 +683,216 @@ const MAG_BART = new Set(["n:Grottenschrat", "n:Ork", "n:Oger", "n:Troll", "n:St
   "b:trollhaeuptling", "b:thain", "b:kriegsherr", "b:rostkoenig", "b:frostjarl", "b:sturmpriester", "b:geisterkapitaen", "b:winterfuerst", "b:gezeitenfuerst", "b:sahuaginbaron", "b:grabritter"]);
 const MAG_FLUEGEL = new Set(["n:Wyvern", "n:Junger grüner Drache", "n:Junger roter Drache", "blauer_drache", "riesenfledermaus", "harpyie", "greif", "moewenschwarm", "sternenmotte", "sternenschimmer", "weisser_drachling", "frostsprite", "quickling",
   "b:gargoyle", "b:bronzedrache", "b:rokh", "b:donnervogel", "b:weissedrachin", "b:drachenreiterin", "b:sternenhueter"]);
+// ---------- Charakter-Epilog (31.12., Sebastian: "Epilog passt"; Entwurf vault/epilog.md, epilog_charaktere.md) ----------
+// Gemeinsamer Rahmen: ab Level 20 im Menue Charakter der Punkt "Epilog", einmalig je Figur. Drei Etappen zu je einem Abenteuer (Energie wie ein Abenteuer), zwischen den
+// Etappen darf geruht werden: (1) Szene mit Wurf, (2) fester Raum mit einmaligem Epilog-Gegner (zaehlt nicht im Dex, kein Wiederholungsgewinn), (3) Wahl zwischen zwei Enden.
+// Kein Spielende. Belohnung: Titel (Charakterbogen), Andenken (+1 Moral je Sieg, beide Enden gleich stark), Erfolg. Nicht der Relikt-Platz (der gehoert dem legendaeren Boss).
+// Pro Figur ein Eintrag in EPILOG; bisher nur Thora (Jubilaeumsausgabe). Stand S.epi = { e: erledigte Etappen 0..3, end: gewaehltes Ende, hp: TP-Anteil des Gegners, t: Zeit }.
+const EPILOG = {
+  thora: {
+    name: "Die Jubiläumsausgabe", ort: "zt",
+    et: [
+      { n: "Die Bartliste", info: "Titelmodell suchen: Wurf auf INT gegen SG 14." },
+      { n: "Fotopause", info: "Der Kriegsherr steht Modell: Kampf nur bis 25 % TP." },
+      { n: "Das Titelbild", info: "Bart oder Flügel aufs Titelblatt." },
+    ],
+    s1: { stat: "INT", say: "Jubiläumsausgabe von „Only Wings (und Bärte)“! Befehl: ein Titelmodell. Erst die Bartliste sichten.", sg: 14,
+      ok: "Treffer in der Bartliste: Der Duergar-Kriegsherr trägt den prächtigsten Bart des Eisenhalls und kennt seine Schokoladenseite. Er wird gleich weniger Lust auf Kampf haben.",
+      no: "Die Bartliste ist ein einziges Durcheinander. Egal: der Kriegsherr ist trotzdem die erste Wahl. Er wird sich zieren.",
+      okSay: "Der Kriegsherr. Kein Zweifel. Der Bart ist Titelblatt-tauglich.", noSay: "Chaos in den Akten. Dann eben mit Haltung zum Kriegsherrn." },
+    boss: "kriegsherr", bossN: "Kriegsherr (Titelmodell)", room: "Bartsaal des Eisenhalls", go2: "Auf zur Fotopause!",
+    intro: "Der Kriegsherr streicht seinen Bart. „Ein Titelbild? Erst besiegen. Fast.“",
+    stopTxt: "bei {hp} TP ist Fotopause", honor: 150,
+    pause: "Klick! Das Foto sitzt. Der Kriegsherr hält inne und streicht sich zufrieden den Bart.",
+    pauseSay: "Fotopause! Haltung, der Herr. Und jetzt lächeln.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Der Titelentwurf steht, jetzt fehlt nur noch das Titelbild.",
+    wahl: [
+      { id: "bart", n: "Der Bart (Thora)", titel: "Bartkönigin", andenken: "Goldene Bartbrosche", bonus: "Bart-Monster: Magazinseite 10 % öfter",
+        txt: "Thoras Bart ziert das Titelblatt, in Gold gefasst. Die Jubiläumsausgabe verkauft sich in Eisenhall schneller als Bier.", sag: "Haltung. Und Haare. Das ist ein Titelbild." },
+      { id: "fluegel", n: "Die Flügel (Brannoc)", titel: "Federkönigin", andenken: "Goldene Federnadel", bonus: "Flügel-Monster: Magazinseite 10 % öfter",
+        txt: "Brannocs Flügel zieren das Titelblatt, Thora steht stolz daneben. Die Jubiläumsausgabe flattert aus allen Regalen.", sag: "Die Flügel gewinnen. Heute hat Brannoc das Titelblatt verdient." },
+    ],
+  },
+  disco: {
+    name: "Der Preis des Paktes", ort: "hain",
+    et: [
+      { n: "Rückkehr in den Hain", info: "Pogo wittert etwas: Wurf auf CHA gegen SG 14." },
+      { n: "Der Schatten der Klinge", info: "Kampf gegen den Schatten, er gibt bei 25 % TP auf." },
+      { n: "Pakt oder Eid", info: "Den Pakt lösen oder behalten." },
+    ],
+    s1: { stat: "CHA", say: "Der Hain ruft, und die Erzfee schweigt, was selten ist. Pogo zerrt an meinem Ärmel, die Klinge ist schwerer als sonst.", sg: 14,
+      ok: "Pogo führt zur Alten Eiche. Die Hexblade-Klinge flüstert, aber der Eid der Alten und Pogos Blätter rascheln lauter. Der Schatten wird geschwächt antreten.",
+      no: "Die Klinge übertönt vieles. Pogo zerrt dich trotzdem zur Eiche, Zweig um Zweig.",
+      okSay: "Pogo, du Held. Ich höre dich lauter als sie.", noSay: "Sie flüstert. Pogo zieht. Ich komme ja." },
+    bossB: { k: "epi_schatten", n: "Schatten der Klinge", th: 0, minL: 1, hpF: .8, acO: 1, sp: ["dunkel"], spN: { dunkel: "Klingenflüstern" }, t: "hum", c: ["#4a2a6a", "#1c1030", "#d8a0ff"], s: 7 },
+    bossN: "Schatten der Klinge", room: "Herz der Alten Eiche", go2: "Zur Alten Eiche!",
+    intro: "Unter der Alten Eiche steht ein Schatten mit meiner Klinge. „Du schuldest mir noch etwas.“",
+    stopTxt: "bei {hp} TP sinkt der Schatten auf die Knie", honor: 150,
+    pause: "Der Schatten senkt die Klinge. Er greift nicht mehr an. Er wartet auf eine Entscheidung.",
+    pauseSay: "Genug. Jetzt entscheide ich.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Der Schatten wartet auf Antwort, Pogo hält die Wurzeln still.",
+    wahl: [
+      { id: "loesen", n: "Den Pakt lösen", titel: "Hüter des Hains", andenken: "Pogos Blüte", bonus: "Pogo bringt beim Spaziergang 1 Zutat mehr",
+        txt: "Die Hexblade-Klinge ruht in der Alten Eiche, der Eid der Alten trägt allein. Die Erzfee nickt, und Pogo blüht, zum ersten Mal in voller Pracht.", sag: "Das Schwert ruht. Und Pogo blüht!" },
+      { id: "behalten", n: "Den Pakt behalten", titel: "Klingenhüter", andenken: "Schwert der Alten Eiche", bonus: "Rast im Hain: Moral +5",
+        txt: "Disco behält die Klinge, jetzt aus freiem Willen und unter dem Eid der Alten. Die Erzfee lächelt, die Eiche schenkt einen Zweig, und Pogo blüht trotzdem.", sag: "Meine Klinge. Meine Wahl. Pogo blüht trotzdem." },
+    ],
+  },
+  malleus: {
+    name: "Die letzte Stunde", ort: "dh",
+    et: [
+      { n: "Der Turm der Zeit", info: "Der Turm tickt: Wurf auf WEI gegen SG 14." },
+      { n: "Das Echo", info: "Kampf gegen sein jüngeres Ich, es gibt bei 25 % TP auf." },
+      { n: "Anhalten oder vergehen", info: "Die Zeit anhalten oder vergehen lassen." },
+    ],
+    s1: { stat: "WIS", say: "Ein Turm voller Sanduhren und Zahnräder. Jemand hat ihn für mich aufgezogen.", sg: 14,
+      ok: "Die Zahnräder greifen. Malleus liest den Takt des Sturms und findet den Weg nach oben. Das Echo wird ihn schonen.",
+      no: "Die Räder knirschen. Es dauert, bis er den Takt findet. Aber Helene pickt ihn zielsicher zur Tür.",
+      okSay: "Die Zeit hat einen Takt. Ich höre ihn.", noSay: "Zu viele Zahnräder. Helene, die Tür!" },
+    bossB: { k: "epi_echo", n: "Echo des Akolythen", th: 0, minL: 1, hpF: .5, acO: 0, sp: [], t: "hum", c: ["#7a8aa8", "#2a3248", "#ffd04a"], s: 7 },
+    bossN: "Echo des Akolythen", room: "Turm der Zeit", go2: "Hinauf in den Turm!",
+    intro: "Oben im Turm wartet ein Junge mit zu großem Hammer: ich, am ersten Tag. „Und, hast du es besser gemacht?“",
+    stopTxt: "bei {hp} TP lässt das Echo den Hammer sinken", honor: 150,
+    pause: "Das Echo lächelt, müde und erleichtert. Es braucht keinen Kampf mehr.",
+    pauseSay: "Du hast dich gut geschlagen, Kleiner.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Das Echo steht still, die Sanduhr oben im Turm wartet.",
+    wahl: [
+      { id: "anhalten", n: "Die Zeit anhalten", titel: "Hüter der Stunde", andenken: "Goldenes Ei", bonus: "Helene legt täglich 1 Ration extra",
+        txt: "Die Sanduhr steht still. Helene legt ein goldenes Ei, und für einen Moment ist alles gut.", sag: "Einen Atemzug lang gehört die Zeit uns." },
+      { id: "vergehen", n: "Die Zeit vergehen lassen", titel: "Herr des Sturms", andenken: "Sanduhr aus Sturmglas", bonus: "Kurze Rast 15 Min. kürzer",
+        txt: "Der Sand rinnt weiter, der Sturm zieht ab. Helene pickt zufrieden am Glas der Sanduhr, die er behalten darf.", sag: "Die Zeit vergeht. Das ist keine Strafe, das ist ein Geschenk." },
+    ],
+  },
+  brannoc: {
+    name: "Der Frühlingsbote", ort: "wh",
+    et: [
+      { n: "Dudelsack auf dem Eispalast", info: "Der Winterhof lauscht: Wurf auf KON gegen SG 14." },
+      { n: "Die Wilde Woge", info: "Kampf gegen die Woge, sie ebbt bei 25 % TP ab." },
+      { n: "Winter oder Frühling", info: "Der Winter bleibt, oder ein Tag Frühling." },
+    ],
+    s1: { stat: "CON", say: "Der Winterhof ist immer Winter. Heute spiele ich ihm etwas anderes vor.", sg: 14,
+      ok: "Der Dudelsack hallt über den Eispalast, und der Hof hört zu. Die Woge antwortet, aber sie ist noch zahm.",
+      no: "Der Dudelsack quäkt, der Frost knirscht mit. Die Woge antwortet trotzdem, und sie ist wild.",
+      okSay: "Hört ihr das? Das ist Frühling in Moll!", noSay: "Falscher Ton, aber mit Gefühl!" },
+    bossB: { k: "epi_woge", n: "Wilde Woge", th: 0, minL: 1, hpF: .8, acO: 0, sp: ["laehmung"], spN: { laehmung: "Frost der Woge" }, t: "beast", c: ["#9fd8ff", "#3a5a9a", "#ffffff"], s: 7 },
+    bossN: "Wilde Woge", room: "Eispalast", go2: "Auf den Eispalast!",
+    intro: "Der Dudelsack weckt etwas: eine Wilde Woge, die niemand kontrollieren kann. Auch ich nicht.",
+    stopTxt: "bei {hp} TP ebbt die Woge ab", honor: 150,
+    pause: "Die Woge ebbt ab und legt sich wie Raureif auf die Zinnen. Es ist still.",
+    pauseSay: "Genug getobt. Jetzt entscheide ich.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Die Woge ruht, der Hof wartet auf Brannocs Wahl.",
+    wahl: [
+      { id: "winter", n: "Der Winter bleibt", titel: "Herz des Ewigen Winters", andenken: "Eiskrone", bonus: "Winterhof: Moral sinkt halb so schnell",
+        txt: "Brannoc schwört dem Winter erneut und spielt ihm ein Lied zum Dank. Der Hof gibt ihm eine Krone aus Eis.", sag: "Der Winter bleibt. Er ist ja auch mein Zuhause." },
+      { id: "fruehling", n: "Ein Tag Frühling", titel: "Frühlingsbote", andenken: "Schneeglöckchen", bonus: "Erster Sieg des Tages: Moral +5",
+        txt: "Einen Tag lang blüht der Winterhof. Brannoc pflückt ein Schneeglöckchen, bevor der Frost zurückkehrt.", sag: "Ein Tag Frühling! Das reicht für ein ganzes Lied." },
+    ],
+  },
+  helena: {
+    name: "Die letzte Konstellation", ort: "ew", nacht: true,
+    et: [
+      { n: "Die Sternenkarte lesen", info: "Nur nachts. Wurf auf WEI gegen SG 14." },
+      { n: "Das Sternenwesen", info: "Nur nachts. Kampf, es gibt bei 25 % TP auf." },
+      { n: "Sternbild oder Eule", info: "Nur nachts. Das Sternbild setzen oder die Karte verschenken." },
+    ],
+    s1: { stat: "WIS", say: "Die Karte der Eremitin hat nur noch eine leere Stelle. Heute Nacht ist der Himmel klar.", sg: 14,
+      ok: "Die Linien fügen sich, und Helena erkennt, wo das letzte Sternbild fehlt. Das Sternenwesen kommt ihr halb entgegen.",
+      no: "Der Himmel flackert, die Karte bleibt unklar. Aber ein Stern blinzelt zurück.",
+      okSay: "Da, die letzte Konstellation!", noSay: "Noch nicht ganz. Aber ein Stern hat geblinzelt." },
+    boss: "sternenhueter", bossN: "Sternenwesen", room: "Lichtung unter dem Sternenmeer", go2: "Zur Sternenlichtung!",
+    intro: "Ein Wesen aus Licht steigt vom Himmel, das letzte Sternbild in der Hand. „Zeig, dass du es tragen kannst.“",
+    stopTxt: "bei {hp} TP gibt das Sternenwesen nach", honor: 150,
+    pause: "Das Sternenwesen verneigt sich und reicht das letzte Sternbild herüber.",
+    pauseSay: "Es leuchtet. Es gehört jetzt zu mir.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Das Sternbild liegt bereit, die Wahl bleibt für eine klare Nacht.",
+    wahl: [
+      { id: "himmel", n: "Das Sternbild setzen", titel: "Kind der Sterne", andenken: "Sternenfeder", bonus: "Nachts: EP +5 %",
+        txt: "Helena setzt ihr Sternbild an den Himmel. Seitdem steht dort eine Eule aus Licht.", sag: "Dort oben steht jetzt etwas von mir." },
+      { id: "eule", n: "Die Karte der Eule schenken", titel: "Freundin der Eule", andenken: "Eulenfeder", bonus: "Nachts: 1x Beuteglück +1 (täglich)",
+        txt: "Helena schenkt die vollständige Karte der Eule. Die Eule nickt und fliegt los, mit einem Stern im Schnabel.", sag: "Die Karte gehört jetzt der Eule. Sie weiß, wohin." },
+    ],
+  },
+  melvinus: {
+    name: "Das Lied der Bucht", ort: "mb",
+    et: [
+      { n: "Strophen sammeln", info: "Im Hafen lauschen: Wurf auf CHA gegen SG 14." },
+      { n: "Der Wirtshausabend", info: "Drei Würfe auf CHA gegen SG 13, zwei müssen gelingen." },
+      { n: "Weitergeben oder behalten", info: "Das Lied weitergeben oder für sich behalten." },
+    ],
+    s1: { stat: "CHA", say: "Ein Seemannslied, das die Möwenbucht überdauert. Mir fehlen nur noch die Strophen.", sg: 14,
+      ok: "Alte Fischer, Möwenrufe, ein Schmuggler mit schöner Stimme: Die Strophen füllen das Notizbuch.",
+      no: "Der Hafenlärm schluckt viel. Ein paar Strophen fehlen, aber der Refrain steht.",
+      okSay: "Fünf Strophen, ein Refrain. Das wird ein Lied!", noSay: "Ein paar Lücken. Die füllt der Wirt." },
+    e2typ: "wurf", e2sg: 13, e2stat: "CHA", e2room: "Wirtshaus zur Möwe", go2: "Ab ins Wirtshaus!",
+    e2ok: "Der Wirtshausabend gelingt: Die Gäste singen den Refrain bis zur dritten Strophe mit.",
+    e2no: "Der Wirtshausabend wackelt: zwei Gäste schlafen ein. Der Refrain sitzt trotzdem.",
+    e2say: "Und alle: ‚Hoch die Möwe!‘", honor: 150,
+    e2log: "Epilog: Etappe 2 abgeschlossen. Das Lied ist fertig, jetzt kommt die Frage, wem es gehört.",
+    wahl: [
+      { id: "weitergeben", n: "Das Lied weitergeben", titel: "Stimme der Gezeiten", andenken: "Laute mit Goldsaite", bonus: "Abenteuerende: Moral +3",
+        txt: "Melvinus lehrt das Lied dem Hafen. Bald singen es die Kinder, und ein Schiff trägt es hinaus.", sag: "Nun gehört es allen. So wird ein Lied unsterblich." },
+      { id: "behalten", n: "Das Lied für sich behalten", titel: "Hüter des Liedes", andenken: "Silberne Stimmgabel", bonus: "Täglich: Vorteil auf den ersten Angriff",
+        txt: "Melvinus spielt das Lied nur noch, wenn er es für richtig hält. Es bleibt sein Schatz, und die Stimmgabel macht es klar.", sag: "Manche Lieder sind zu schön zum Teilen." },
+    ],
+  },
+  gottri: {
+    name: "Frieden", ort: "bw",
+    et: [
+      { n: "Das Familiengrab", info: "Erinnern: Wurf auf WEI gegen SG 14." },
+      { n: "Der Drahtzieher", info: "Kampf gegen den Mann hinter der Intrige, er gibt bei 25 % TP auf." },
+      { n: "Verschonen oder beenden", info: "Verschonen oder zu Ende bringen." },
+    ],
+    s1: { stat: "WIS", say: "Frau und Tochter ruhen hier. Heute bleibe ich, bis ich weiß, was ich suche.", sg: 14,
+      ok: "Gottri sitzt lange am Grab. Dann sieht er klar: Er sucht keinen Tod, er sucht eine Antwort. Er geht ruhiger weiter.",
+      no: "Die Erinnerung wiegt schwer. Gottri bleibt, bis die Katze ihn anstupst. Dann geht er, zornig und müde.",
+      okSay: "Ich suche keinen Tod. Ich suche den, der es getan hat.", noSay: "Ich weiß nicht, was ich suche. Aber ich weiß, wo ich beginne." },
+    bossB: { k: "epi_drahtzieher", n: "Der Drahtzieher", th: 0, minL: 1, hpF: .8, acO: 1, sp: [], t: "hum", c: ["#5a5a64", "#222228", "#c8a050"], s: 7 },
+    bossN: "Der Drahtzieher", room: "Haus des Drahtziehers", go2: "Zum Haus des Drahtziehers!",
+    intro: "Der Mann hinter der Intrige wartet im Dunkeln. „Du hast lange gebraucht. Ich dachte, Bären sind schneller.“",
+    stopTxt: "bei {hp} TP liegt der Drahtzieher am Boden", honor: 150,
+    pause: "Der Drahtzieher sinkt zu Boden und bittet nicht um Gnade. Er wartet nur.",
+    pauseSay: "Jetzt liegt es bei mir. Nur bei mir.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Der Drahtzieher ist besiegt, die Entscheidung gehört Gottri.",
+    wahl: [
+      { id: "verschonen", n: "Verschonen", titel: "Der Friedensfinder", andenken: "Medaillon der Familie", bonus: "Spaziergang: öfter Heiltränke",
+        txt: "Gottri lässt ihn leben. Er geht, und am Grab liegt ein Medaillon, das nicht mehr schwer ist. Die Katze rollt sich auf seinem Schoß zusammen: Es gibt einen Grund zu bleiben.", sag: "Ich lasse ihn leben. Ich habe etwas, wofür es sich lohnt." },
+      { id: "beenden", n: "Zu Ende bringen", titel: "Der Gerechte", andenken: "Bärenzahn der Tochter", bonus: "Spaziergang: öfter Heiltränke",
+        txt: "Gottri bringt es ruhig zu Ende. Am Grab legt er den Zahn ab, den seine Tochter als Anhänger trug. Die Katze weicht nicht von seiner Seite: Es gibt einen Grund zu bleiben.", sag: "Es ist getan. Und ich bin noch hier." },
+    ],
+  },
+  elzora: {
+    name: "Das Buch schließt sich", ort: "ud",
+    et: [
+      { n: "Faerzress", info: "Die letzte Seite finden: Wurf auf CHA gegen SG 14." },
+      { n: "Der Patron", info: "Kampf gegen den Patron, er gibt bei 25 % TP nach." },
+      { n: "Erfüllen oder brechen", info: "Den Pakt erfüllen oder brechen." },
+    ],
+    s1: { stat: "CHA", say: "Das Buch der Schatten hat eine letzte, leere Seite. Im Underdark knistert das Faerzress.", sg: 14,
+      ok: "Das Faerzress flüstert, und Elzora versteht es. Die Seite füllt sich von selbst. Der Patron wird nicht mehr überrascht sein.",
+      no: "Das Faerzress rauscht in ihren Ohren. Sie findet die Seite trotzdem, aber der Patron weiß schon Bescheid.",
+      okSay: "Ich kenne den Text. Ich habe ihn selbst geschrieben.", noSay: "Das Rauschen ist laut. Die Seite ist es auch." },
+    bossB: { k: "epi_patron", n: "Der Patron", th: 0, minL: 1, hpF: .8, acO: 1, sp: ["dunkel", "laehmung"], spN: { dunkel: "Schattenpakt", laehmung: "Blick der Tiefe" }, t: "hum", c: ["#3a2a5a", "#14102a", "#c070ff", "#ffffff"], s: 8 },
+    bossN: "Der Patron", room: "Leere Seite des Buches", go2: "In die Tiefe!",
+    intro: "Der Patron steigt aus der Seite. „Bist du bereit zu bezahlen?“",
+    stopTxt: "bei {hp} TP weicht der Patron zurück", honor: 150,
+    pause: "Der Patron hält inne. Zum ersten Mal klingt er nicht wie ein Herr, sondern wie ein Verhandlungspartner.",
+    pauseSay: "Dann verhandeln wir. Auf Augenhöhe.",
+    e2log: "Epilog: Etappe 2 abgeschlossen. Der Patron wartet auf Elzoras Antwort.",
+    wahl: [
+      { id: "erfuellen", n: "Den Pakt erfüllen", titel: "Stimme der Tiefe", andenken: "Das Buch der Schatten", bonus: "Schauerstrahl: +1 Schaden je Treffer",
+        txt: "Elzora erfüllt den Pakt. Das Buch schließt sich, die Tiefe antwortet, und die Macht bleibt.", sag: "Der Preis ist bezahlt. Die Stimme gehört jetzt mir." },
+      { id: "brechen", n: "Den Pakt brechen", titel: "Freie Stimme", andenken: "Zerrissene Seite", bonus: "Schauerstrahl: +1 Schaden je Treffer",
+        txt: "Elzora reißt die letzte Seite heraus. Das Buch schließt sich ohne sie, und der Patron schweigt.", sag: "Keine Verträge mehr. Von jetzt an nur noch meine Worte." },
+    ],
+  },
+};
+const EPI = EPILOG[CID];
+const epiS = () => S.epi || (S.epi = { e: 0, end: "", hp: 1, t: 0 });
+const epiOn = () => !!EPI && level() >= 20;
+const epiW = () => EPI && S.epi && S.epi.end ? EPI.wahl.find(w => w.id === S.epi.end) : null;
+const epiMoral = () => epiW() ? 1 : 0;   // Andenken: +1 Moral je Sieg, dazu je Andenken ein kleiner Themenbonus (31.12., Sebastian: Variante B), siehe epiA
+const epiA = k => !!(S.epi && S.epi.end && CID + ":" + S.epi.end === k);
+function epiOnce(key) { const E = epiS(); E.d = E.d || {}; const d = dayOf(S.clock); if (E.d[key] === d) return false; E.d[key] = d; return true; }
 // Trance (Elfen und alle kuenftigen Charaktere mit Trance): immer 3 bis 7 Uhr, 4 Std. (25.11., Sebastian: Aufstehzeit aller Figuren 07:00, Einschlafzeit = 07:00 minus Schlafbedarf; Nicht-Elfen 23 bis 7 Uhr, 8 Std.)
 const TRANCE = { from: 3, to: 7, h: 4, name: "Trance", anim: "trance" };
 // Steuerung (30.10.): im Kampf wartet jede eigene Runde auf die Wahl einer Aktion
@@ -1012,11 +1225,91 @@ const KI = (() => {
   const rnd = p => { p.rng = (Math.imul(p.rng, 1103515245) + 12345) & 0x7fffffff; return p.rng / 0x7fffffff; };   // wie ((uint64)rng * 1103515245 + 12345) & 0x7fffffff
   const nudgeD = (t, d) => { if (d > 0 && t > .8) { const f = (1 - t) / .2; d *= f < 0 ? 0 : f; } return d; };
   const nudge = (p, k, d) => { p.trait[k] = clamp01(p.trait[k] + nudgeD(p.trait[k], d)); };
-  const NB = [9, 1, 2, 3, 4, 5];   // Platzhalter, nicht benutzt
+  // ---- Spielstil (30.12., Sebastian): Zaehler der letzten 7 Spieltage, taegliche Verschiebung; 1:1 wie bmx_persona.h (PersStil, 224 Byte) ----
+  const PS = { QUEST: 0, ABENT: 1, DORF: 2, SIEG: 3, BOSS: 4, NIEDER: 5, FLUCHT: 6, SAMMELN: 7, HANDEL: 8, PFLEGE: 9, RAST: 10, OEFFNEN: 11, JA: 12, NEIN: 13, IGNOR: 14, AUSGABE: 15, EINNAHME: 16, NACHT: 17, FRUEH: 18, RES: 19, N: 20 };
+  const BIOM_N = 24, F_HEIM = 1, F_HURT = 2, F_WIEDER = 4, F_HEIMSAY = 8;
+  const BEINAME = ["", "Abenteuerlustig", "Auftragstreu", "Dorfverbunden", "Kampferprobt", "Vorsichtig", "Sammelfreudig", "Geschäftstüchtig", "Fürsorglich", "Nachteule", "Frühaufsteher", "Heimwehkrank", "Gekränkt"];
+  const stilNew = () => ({ curDay1: 0, lastOpen1: 0, awayFav: 0, fav1: 0, curBio1: 0, ctr: Array.from({ length: 7 }, () => new Array(PS.N).fill(0)), bioT: new Array(BIOM_N).fill(0), arr: [0, 0, 0, 0, 0], sb: new Array(PA.N).fill(0), gx: 0, ex: 0, hx: 0, ox: 0, tz: 0, askP: 0, askV: 0, flags: 0, away: 0 });
+  const ST = p => p.stil || (p.stil = stilNew());
+  const sg = (x, ref) => x >= ref ? 1 : x / ref;
+  const stilSum = (s, k) => { let v = 0; for (let d = 0; d < 7; d++) v += s.ctr[d][k]; return v; };
+  const round1000 = d => { const v = d >= 0 ? Math.floor(d * 1000 + .5) : -Math.floor(-d * 1000 + .5); return v > 127 ? 127 : v < -127 ? -127 : v; };
+  const clampI = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  function stilAdd(p, k, n) { const s = ST(p); if (k >= PS.N || n <= 0) return; const r = s.ctr[(s.curDay1 ? s.curDay1 - 1 : 0) % 7], v = r[k] + n; r[k] = v > 255 ? 255 : v; }
+  function stilDaily(p) {
+    const s = ST(p), S = []; for (let k = 0; k < PS.N; k++) S.push(stilSum(s, k));
+    const q = S[PS.QUEST], ab = S[PS.ABENT], dorf = S[PS.DORF], kill = S[PS.SIEG] + 2 * S[PS.BOSS], nd = S[PS.NIEDER], fl = S[PS.FLUCHT], sam = S[PS.SAMMELN], han = S[PS.HANDEL], pf = S[PS.PFLEGE], rast = S[PS.RAST];
+    const ja = S[PS.JA], nein = S[PS.NEIN], ign = S[PS.IGNOR], aus = S[PS.AUSGABE], ein = S[PS.EINNAHME], open = S[PS.OEFFNEN], d = [];
+    d[PT.MUT] = .012 * sg(ab, 40) + .008 * sg(kill, 6) + .004 * sg(ja, 6) - .010 * sg(fl, 3) - .006 * sg(nd, 3) - .006 * sg(rast, 60) - .006 * sg(nein + ign, 6);
+    d[PT.NEUGIER] = .010 * sg(ab, 40) + .008 * sg(sam, 10) + .006 * sg(han, 6);
+    d[PT.LOYAL] = .010 * sg(q, 4) + .008 * sg(ja, 6) + .004 * sg(pf, 8) - .008 * sg(ign, 4) - .004 * sg(nein, 6);
+    d[PT.EGO] = .008 * sg(kill, 6) + .006 * sg(han, 6) + .006 * sg(nein + ign, 6) - .008 * sg(dorf, 60) - .006 * sg(pf, 8);
+    d[PT.FUERSORGE] = .008 * sg(q, 4) + .010 * sg(dorf, 60) + .008 * sg(pf, 8) + .004 * sg(fl, 3);
+    if (ein >= 20 && aus * 10 < ein * 3) d[PT.EGO] += .004; else if (aus >= 20 && aus * 10 > ein * 9) d[PT.NEUGIER] += .004;
+    for (let k = 0; k < PT.N; k++) {
+      let v = d[k]; v = v > .02 ? .02 : v < -.02 ? -.02 : v; const o = p.trait[k]; let n;
+      if (v > 0) { n = o + nudgeD(o, v); const hi = o > .95 ? o : .95; if (n > hi) n = hi; } else { n = o + v; const lo = o < .1 ? o : .1; if (n < lo) n = lo; }
+      p.trait[k] = n; s.arr[k] = round1000(v);
+    }
+    s.gx = open < 3 ? 6 : (open >= 14 && pf >= 6 ? -4 : 0);
+    s.ex = (kill >= 6 && nd <= 1) ? -4 : (nd >= 4 ? 5 : 0);
+    s.hx = ab >= 40 ? 2 : 0; s.ox = ab >= 40 ? 2 : (rast >= 60 ? -2 : 0);
+    const sb = new Array(PA.N).fill(0);
+    if (ab >= 40) { sb[PA.ERKUNDEN] += 6; sb[PA.TRAINIEREN] += 5; }
+    if (dorf >= 60) { sb[PA.WAISENHAUS] += 5; sb[PA.ESSEN_GASTHAUS] += 4; sb[PA.EINKAUFEN] += 4; }
+    if (kill >= 6) { sb[PA.TRAINIEREN] += 6; sb[PA.SCHREIN] += 4; }
+    if (fl >= 3 || nd >= 3) { sb[PA.SCHREIN] += 3; sb[PA.GEFAEHRTEN] += 3; }
+    if (sam >= 10) sb[PA.ERKUNDEN] += 4;
+    if (han >= 6) sb[PA.EINKAUFEN] += 5;
+    if (pf >= 8) { sb[PA.GEFAEHRTEN] += 5; sb[PA.SPIELER] += 4; }
+    if (ein >= 20 && aus * 10 < ein * 3) { sb[PA.EINKAUFEN] -= 3; sb[PA.ESSEN_GASTHAUS] -= 3; } else if (aus >= 20 && aus * 10 > ein * 9) { sb[PA.EINKAUFEN] += 3; sb[PA.ESSEN_GASTHAUS] += 3; }
+    for (let a = 0; a < PA.N; a++) s.sb[a] = clampI(sb[a], -12, 12);
+    const nacht = S[PS.NACHT], frueh = S[PS.FRUEH]; s.tz = nacht >= frueh + 3 ? 1 : frueh >= nacht + 3 ? -1 : 0;
+    let ap = 0; if (ab >= 40) ap += 20; if (q >= 4) ap += 20; if (ja >= 3 && ja >= nein + ign) ap += 10; if (nein + ign >= 5) ap -= 30; s.askP = ap;
+    s.askV = (q >= 4 && q * 10 > ab) ? 1 : (ab >= 40 ? 2 : 0);
+    if (nein + ign >= 5 && ja < nein + ign) s.flags |= F_HURT; else s.flags &= ~F_HURT;
+    if (s.flags & F_HEIM) s.flags |= F_HEIMSAY;
+    for (let i = 0; i < BIOM_N; i++) s.bioT[i] = s.bioT[i] - (s.bioT[i] >> 4);
+  }
+  function stilRoll(p, t) {
+    const s = ST(p), d1 = day(t) + 1;
+    if (!s.curDay1) { s.curDay1 = d1; return; }
+    if (d1 <= s.curDay1) return;
+    let from = s.curDay1 + 1; if (d1 - from > 6) from = d1 - 6;
+    for (let dd = from; dd <= d1; dd++) s.ctr[(dd - 1) % 7].fill(0);
+    s.curDay1 = d1; stilDaily(p);
+  }
+  function stilBiom(p, bio) {   // aktuelles Biom je Tick melden; bestimmt Lieblingsbiom und Heimweh
+    const s = ST(p); if (bio < 0 || bio >= BIOM_N) return;
+    s.curBio1 = bio + 1; if (s.bioT[bio] < 65535) s.bioT[bio]++;
+    if (s.bioT[bio] >= 60000) for (let i = 0; i < BIOM_N; i++) s.bioT[i] >>= 1;
+    let best = 0; for (let i = 1; i < BIOM_N; i++) if (s.bioT[i] > s.bioT[best]) best = i;
+    if (!s.fav1) { if (s.bioT[best] >= 24) s.fav1 = best + 1; }
+    else if (best !== s.fav1 - 1 && s.bioT[best] > s.bioT[s.fav1 - 1] + (s.bioT[s.fav1 - 1] >> 3) + 4) s.fav1 = best + 1;
+    if (s.fav1) {
+      if (bio + 1 === s.fav1) { s.awayFav = 0; s.flags &= ~F_HEIM; }
+      else { if (s.awayFav < 65535) s.awayFav++; if (s.awayFav >= 96 && !(s.flags & F_HEIM)) s.flags |= F_HEIM | F_HEIMSAY; }
+    }
+  }
+  function persOpen(p, e) {   // Spiel/Figur geoeffnet: Sitzung zaehlen, Tageszeit, Wiedersehen
+    const s = ST(p), t = tick(e); stilRoll(p, t); const d1 = day(t) + 1, away = (s.lastOpen1 && d1 > s.lastOpen1) ? d1 - s.lastOpen1 : 0;
+    if (away >= 2) { p.gesell = cl(p.gesell + (away * 6 > 30 ? 30 : away * 6)); s.away = away > 255 ? 255 : away; s.flags |= F_WIEDER; }
+    stilAdd(p, PS.OEFFNEN, 1); const h = hour(t); if (h >= 21 || h < 5) stilAdd(p, PS.NACHT, 1); else if (h >= 5 && h < 10) stilAdd(p, PS.FRUEH, 1);
+    s.lastOpen1 = d1;
+  }
+  function stilTake(p) { const s = ST(p), r = s.flags & (F_WIEDER | F_HEIMSAY); s.flags &= ~(F_WIEDER | F_HEIMSAY); return r; }
+  function beinameId(p) {
+    const s = ST(p); if (s.flags & F_HURT) return 12; if (s.flags & F_HEIM) return 11;
+    const sc = [stilSum(s, PS.ABENT), stilSum(s, PS.QUEST) * 10, Math.floor(stilSum(s, PS.DORF) / 2), (stilSum(s, PS.SIEG) + 2 * stilSum(s, PS.BOSS)) * 6, (stilSum(s, PS.FLUCHT) + stilSum(s, PS.NIEDER)) * 10, stilSum(s, PS.SAMMELN) * 4, stilSum(s, PS.HANDEL) * 6, stilSum(s, PS.PFLEGE) * 5];
+    let b = 0; for (let i = 1; i < 8; i++) if (sc[i] > sc[b]) b = i;
+    if (sc[b] >= 20) return b + 1; return s.tz > 0 ? 9 : s.tz < 0 ? 10 : 0;
+  }
+  const beiname = p => BEINAME[beinameId(p)];
+  const askP = p => { const v = .04 + p.trait[PT.MUT] * .06 + ST(p).askP / 1000; return v < .005 ? .005 : v; };
   function persInit(prof) {
     const habit = []; for (let a = 0; a < PA.N; a++) habit.push([0, 0, 0, 0]);
     return { ver: 1, last: PA.NICHTS, rep: 0, loc: 0, askOpen: 0, advActive: 0, evId: 0, evBonus: 0, reqCool: 0, storyN: 0, notrufKind: 0, notrufN: 0, notrufCool: 0, helpPart: 0, acc: 0, dec: 0,
-      cntAlone: 0, cntHilfe: 0, cntEssen: 0, cntTalk: 0, haven: 0, lastSpoke: 0, rng: 12345, story: [0, 0, 0, 0, 0, 0], gesell: 50, ehre: 40, trait: prof.traits.slice(), habit };
+      cntAlone: 0, cntHilfe: 0, cntEssen: 0, cntTalk: 0, haven: 0, lastSpoke: 0, rng: 12345, story: [0, 0, 0, 0, 0, 0], gesell: 50, ehre: 40, trait: prof.traits.slice(), habit, stil: stilNew() };
   }
   // Instanz je Profil; ad = Adapter { load(e), store(e), can(a), run(a) -> {ok, txt} } oder null
   function make(prof, ad) {
@@ -1033,7 +1326,7 @@ const KI = (() => {
     const dominant = p => { let d = 0; for (let k = 1; k < PT.N; k++) if (p.trait[k] > p.trait[d]) d = k; return d; };
     const req = (p, e, a) => {
       if (a === PA.WAISENHAUS && p.helpPart === Math.floor(tick(e) / 24) + 1) return false;   // Helfen nur einmal je Tageszeit (6 h)
-      if (I.ad && I.ad.can) return I.ad.can(a);
+      if (I.ad && I.ad.can) return I.ad.can(a);   // Adapter darf alle Aktionen sperren (auch TRAINIEREN)
       switch (a) {
         case PA.ESSEN_LAGER: return e.rations > 0;
         case PA.ESSEN_GASTHAUS: return e.gold >= 15;
@@ -1055,6 +1348,7 @@ const KI = (() => {
       for (let k = 0; k < PN.N; k++) { const v = A.d[k]; if (v > 0) s += (v < 100 ? v : 100) * (100 - n[k]) / 100 * 1.6 * (k === PN.HP ? .35 : 1); else s += v * ((100 - n[k]) < 40 ? 1.4 : .4) * (n[k] < 30 ? 1.5 : .5); }
       for (let k = 0; k < PT.N; k++) s += A.b[k] * p.trait[k] * TRAITW;
       s += BIAS[a];
+      { const st = ST(p); s += st.sb[a]; if (a !== PA.SCHLAFEN && st.tz) { if (st.tz > 0) { if (pt === 3) s += 2; else if (pt === 1) s -= 2; } else { if (pt === 1) s += 2; else if (pt === 3) s -= 2; } } }
       { const hr = hour(t), dv = (I.ruheVon + 24 - hr) % 24; if (dv >= 1 && dv <= 5) {   // Vorsorge vor der Nacht
           if ((a === PA.ESSEN_LAGER || a === PA.ESSEN_GASTHAUS) && n[PN.HUNGER] < 75) s += 30;
           if (a === PA.EINKAUFEN && e.rations < 2 && n[PN.HUNGER] < 75) s += 25; } }
@@ -1076,7 +1370,9 @@ const KI = (() => {
       return best;
     };
     const decay = (p, e) => {
-      setNv(p, e, PN.GESELL, cl(p.gesell - 1.8)); setNv(p, e, PN.EHRE, cl(p.ehre - 1.4));
+      { const st = ST(p), gd = 1.8 + st.gx / 10 + ((st.flags & F_HEIM) ? .4 : 0) + ((st.flags & F_HURT) ? .3 : 0), ed = 1.4 + st.ex / 10;
+        setNv(p, e, PN.GESELL, cl(p.gesell - gd)); setNv(p, e, PN.EHRE, cl(p.ehre - ed));
+        if (st.hx) e.need[0] = cl(e.need[0] - st.hx / 10); if (st.ox) e.need[1] = cl(e.need[1] - st.ox / 10); }
       for (let k = 0; k < PT.N; k++) p.trait[k] += (TR0[k] - p.trait[k]) * RUECK;
       if (e.need[0] <= 0) e.hp = cl(e.hp - 1);
     };
@@ -1129,14 +1425,15 @@ const KI = (() => {
     I.init = () => persInit(prof);
     // Ein Tick; e.clock zeigt auf den NEUEN Tick. paused = Menue/Kampf/KO/Pause: nur Beduerfnisse laufen weiter.
     I.step = (p, e, paused) => {
-      const o = { act: PA.NICHTS, acted: false, moved: false, waiting: false, ask: false, evt: -1, notruf: 0, say: "" };
+      const o = { act: PA.NICHTS, acted: false, moved: false, waiting: false, ask: false, evt: -1, notruf: 0, askVar: 0, say: "" };
+      stilRoll(p, tick(e));
       decay(p, e);
       if (p.reqCool > 0) p.reqCool--;
       if (p.advActive || paused) return o;
       if (p.askOpen) { o.waiting = true; return o; }
       const t = tick(e);
-      if (!isRuhe(t) && p.reqCool === 0 && e.hp > 60 && e.need[1] > 50 && p.ehre < 60 && rnd(p) < .04 + p.trait[PT.MUT] * .06) {
-        p.askOpen = 1; p.reqCool = 4; o.ask = true; o.say = p.trait[PT.EGO] > .7 ? T.frage_ego : T.frage; return o;
+      if (!isRuhe(t) && p.reqCool === 0 && e.hp > 60 && e.need[1] > 50 && p.ehre < 60 && rnd(p) < askP(p)) {
+        p.askOpen = 1; p.reqCool = 4; o.ask = true; o.askVar = ST(p).askV; o.say = p.trait[PT.EGO] > .7 ? T.frage_ego : T.frage; return o;
       }
       if (p.notrufCool) p.notrufCool--;
       if (!isRuhe(t)) {
@@ -1152,11 +1449,12 @@ const KI = (() => {
     };
     I.answer = (p, e, ja) => {
       if (!p.askOpen) return ""; p.askOpen = 0; p.notrufKind = 0;
+      stilAdd(p, ja ? PS.JA : PS.NEIN, 1);
       if (ja) { p.acc++; p.advActive = 1; p.loc = PL.ARENA; nudge(p, PT.LOYAL, .01); e.need[2] = cl(e.need[2] + 6); return T.ja; }
       p.dec++; p.reqCool = 12; e.need[2] = cl(e.need[2] - 4); nudge(p, PT.EGO, p.trait[PT.MUT] > .7 ? .01 : 0); nudge(p, PT.MUT, -.01);
       return p.dec > 3 ? T.nein4 : T.nein;
     };
-    I.askTimeout = p => { if (p.askOpen) { p.askOpen = 0; p.reqCool = 4; } };
+    I.askTimeout = p => { if (p.askOpen) { p.askOpen = 0; p.reqCool = 4; stilAdd(p, PS.IGNOR, 1); } };
     I.event = (p, e, ev) => {
       if (ev >= PE.N) return ""; const F = prof.abenteuer[ev];
       for (let k = 0; k < PN.N; k++) { if (k === PN.HP) continue; if (F.d[k]) setNv(p, e, k, cl(nv(p, e, k) + F.d[k])); }
@@ -1186,12 +1484,12 @@ const KI = (() => {
     add(true, prof.treffen.abschied[iFirst ? 0 : 1]); return out;
   }
   const relOf = (prof, otherId) => { const v = (prof.beziehungen || {})[otherId]; return v == null ? 0 : v; };
-  return { PA, PN, PT, PE, MOOD, FIGUREN, make, init: persInit, meetRun, relOf, figNr: id => FIGUREN.indexOf(id) + 1, hour, part, day };
+  return { PA, PN, PT, PE, PS, MOOD, FIGUREN, BEINAME, BIOM_N, F_HEIM, F_HURT, F_WIEDER, F_HEIMSAY, stilNew, stilAdd, stilBiom, stilTake, open: persOpen, beiname, beinameId, make, init: persInit, meetRun, relOf, figNr: id => FIGUREN.indexOf(id) + 1, hour, part, day };
 })();
 // KI-ENGINE-END
 const SAVE_RAHMEN = 2, SAVE_VER = { kern: 1, char: 1, adv: 1 };
 const SAVE_MIG = {};   // künftige Blockmigration: SAVE_MIG["<Block>"][<alte Version>] = d => neues d (die Version steigt um 1)
-const SAVE_CHAR = ["aj", "arc", "as", "au", "bi", "cd", "dfm", "diUntil", "dm", "en", "fg", "fi", "fm", "fs", "gb", "il", "ki", "lg", "ma", "maOn", "mag", "pb", "rage", "sa", "sd", "ss", "sw", "wrath", "ws", "zt", "pers", "persMeta"];
+const SAVE_CHAR = ["aj", "arc", "as", "au", "bi", "cd", "dfm", "diUntil", "dm", "en", "fg", "fi", "fm", "fs", "gb", "il", "ki", "lg", "ma", "maOn", "mag", "epi", "pb", "rage", "sa", "sd", "ss", "sw", "wrath", "ws", "zt", "pers", "persMeta"];
 const SAVE_ADV = ["biom", "dungeons", "dgId", "dgAt", "visited", "qu", "adFresh"];
 const SAVE_FREMD = {}, SAVE_ALT = {};
 let SAVE_NEUSTART = false;
@@ -1250,6 +1548,7 @@ const fwSeason = () => ["fruehling", "sommer", "herbst", "winter"][Math.floor(S.
 const curSeason = () => FW ? fwSeason() : WH ? "winter" : RA || EL || AV || BZ ? "herbst" : S.season;
 const FW_EFFECT = { fruehling: "+1 TP in jedem Zug", sommer: "+2 Schaden", herbst: "Gold +50 %", winter: "+1 Rüstungsklasse" };
 let fwLast = "";
+let EVO_FILTER = "";   // Entwicklung (30.12.): weisse Silhouette fuer blit
 const spr = () => S.stage === 3 && skinOn() ? SKIN_SP : CH.sprites[Math.min(S.stage, CH.sprites.length - 1)];
 
 // ---------- Regeln ----------
@@ -4337,6 +4636,7 @@ function longRest(silent) {
   S.slots = slotTable(); S.pact = pactInfo().n;
   if (KL.langeRast) KL.langeRast();
   if (!silent) S.exh = Math.max(0, S.exh - 1);
+  if (!silent && epiA("disco:behalten") && BIOM === "hain") { S.need[2] = Math.min(100, S.need[2] + 5); log("Schwert der Alten Eiche: Rast im Hain, Moral +5.", "x"); }
   if (!silent && HAS_MA) { S.ma = null; mageArmorTick(); }   // lange Rast: neuer Tag, Magierruestung neu sprechen
 }
 if (!S.slots.length && S.slots.length === 0 && S.log.length === 0) longRest(true);
@@ -4601,7 +4901,7 @@ function menuList() {
   if (pg === "abenteuer") return ["Quest", "Dungeons", "Reisen", "Zurück"];
   if (pg === "gepaeck") return ["Rucksack", "Ausrüstung", "Zurück"];
   if (pg === "gefaehrten") return ["Pet", "Begleiter", "Reittier", "Nest", "Mentor", "Zurück"];
-  if (pg === "charakter") return ["Charakterbogen", ...(formenOn() ? ["Tierform"] : []), ...(IS_H && level() >= 2 ? ["Sternengestalt"] : []), ...(wechselOk() ? ["Wechseln"] : []), ...(psnOn() ? ["Persönlichkeit", "Treffpunkt"] : []), "Zurück"];
+  if (pg === "charakter") return ["Charakterbogen", ...(epiOn() ? ["Epilog"] : []), ...(formenOn() ? ["Tierform"] : []), ...(IS_H && level() >= 2 ? ["Sternengestalt"] : []), ...(wechselOk() ? ["Wechseln"] : []), ...(psnOn() ? ["Persönlichkeit", "Treffpunkt"] : []), "Zurück"];
   if (pg === "system") return [...(window.BmNative && window.BmNative.push ? ["An Buddy übergeben"] : []), "Pause", ...(!CK ? ["Aufstieg"] : []), "Ton", "Zurück"];
   return MENU_TOP;
 }
@@ -4650,7 +4950,7 @@ function frameOf(name, now, t0, ms, hold) {
 function blit(name, i, cx, bottom, filter) {
   const a = spr().anims[name], PZ = ZOOM * (CH.size || 1);
   const gl = rRang() ? "drop-shadow(0 0 2px #f2c45a)" + (Math.floor(performance.now() / 700) % 6 === 0 ? " brightness(1.35) sepia(.4)" : "") : "";   // Ruhm: goldener Schimmer
-  const fl = [filter, gl].filter(Boolean).join(" ");
+  const fl = [filter, gl, EVO_FILTER].filter(Boolean).join(" ");
   ctx.save(); if (fl) ctx.filter = fl;
   ctx.drawImage(atlasAt(Math.min(S.stage, CH.sprites.length - 1)), a.x + i * a.w, a.y, a.w, a.h, Math.round(cx - a.ax * PZ), Math.round(bottom - a.h * PZ), Math.round(a.w * PZ), Math.round(a.h * PZ));
   ctx.restore();
@@ -4694,7 +4994,7 @@ function drawDisco(cx, bottom, now, opts) {
   let name = "idle_down", ms = 260, t0 = 0, hold = false;
   const c = UI.combat;
   const nhWin = IS_M && c && UI.henRun && now < UI.henRun + 1500;   // Malleus ohne Hammer: vom Wurf bis Helene (bzw. Maya/Ritzi) ihn zurueckbringt
-  const nhReal = nhWin && !reitOn() && !!spr().anims.nohammer_idle;   // echte Sprites vorhanden (nicht beim Reiten)
+  const nhReal = nhWin && !reitVis() && !!spr().anims.nohammer_idle;   // echte Sprites vorhanden (nicht beim Reiten)
   if (opts.ko) { name = "faint"; ms = 140; t0 = S.koAt || 0; hold = true; }
   else if (c || opts.face) {
     name = "idle_right";
@@ -4745,7 +5045,7 @@ function drawDisco(cx, bottom, now, opts) {
   const x = cx + (opts.lunge || 0);
   const fi = t0 === -1 ? hold : frameOf(name, now, t0, ms, hold);
   DISM = false;
-  if (reitOn()) {   // Reittier: Reiter = vorhandener Sprite, ab der Huefte abgeschnitten, auf dem Sitzanker des Reittiers
+  if (reitVis()) {   // Reittier (30.12.: nur auf Quest und Reise sichtbar): Reiter = vorhandener Sprite, ab der Huefte abgeschnitten, auf dem Sitzanker des Reittiers
     const fl = opts.flash ? "brightness(3)" : "";
     if (/^(idle|walk|attack|spell|magic|block|hurt|cheer|wave|jump|interact)/.test(name)) reitRide(name, fi, x, bottom, now, fl);
     else { DISM = true; mountAt("stand", Math.floor(now / 400), x + 58 * (opts.home ? WALK.dir : 1), bottom, 1, reitScale(), fl); blit(name, fi, x, bottom, fl); }   // abgesessen (Essen, Rast, K.o.): Reittier steht auf der Gegenseite des Begleiters (14.11., Begleiter wieder sichtbar)
@@ -4778,7 +5078,7 @@ function drawDisco(cx, bottom, now, opts) {
   drawLeih(x, bottom, now, opts);
   // 16.12. (Sebastian): Reihenfolge von der Figur aus: Begleiter, Pet, Ei (die Figur laeuft vorn). Beim Richtungswechsel wird die Reihe nicht gespiegelt:
   // jeder Folger hat eine eigene Position (FOL) und laeuft an den anderen vorbei zu seinem neuen Platz, bis die Reihenfolge wieder stimmt.
-  const xb = reitOn() && !DISM ? x - 38 * (opts.home ? WALK.dir : 1) : x;   // 3.12.: Begleiter laufen auch hinter dem Reittier her
+  const xb = reitVis() && !DISM ? x - 38 * (opts.home ? WALK.dir : 1) : x;   // 3.12.: Begleiter laufen auch hinter dem Reittier her
   let compFn = null, compK = 44;
   if (famOn()) compFn = (cx, cb, cn, co) => { FAMDRAW = 1; try { drawPet(cx, cb, cn, co); } finally { FAMDRAW = 0; } };
   else if (marlaOn()) compFn = drawMarla;
@@ -4794,7 +5094,7 @@ function drawDisco(cx, bottom, now, opts) {
   const petFn = !!petDef() ? drawPet : catB() ? drawCat : null, petK = !!petDef() ? 44 : 36;   // Katze = Pet (13.12.)
   const eggOn = !!(S.egg && EGG_BY[S.egg.k] && EGGS.anims[S.egg.k] && !opts.ko);
   let slot = 0; const sC = compFn ? (slot += 44) : 0, sP = petFn ? (slot += 44) : 0, sE = eggOn ? (slot += 44) : 0;
-  if (eggOn) folDraw("egg", sE, reitOn() && !DISM ? 40 : 84, xb, bottom, now, opts, drawEgg);
+  if (eggOn) folDraw("egg", sE, reitVis() && !DISM ? 40 : 84, xb, bottom, now, opts, drawEgg);
   if (petFn) folDraw("pet", sP, petK, xb, bottom, now, opts, petFn);
   if (compFn) folDraw("comp", sC, compK, xb, bottom, now, opts, compFn);
   return x;
@@ -6000,7 +6300,7 @@ const falcoOn = () => falcoHas() && curFam() === "falco";
 // 13.12. (Sebastian): Katzen sind Pets, keine Begleiter mehr. Alte Staende: war die Katze Begleiter (gewaehlt oder Rueckfall), wird sie das Pet, sofern der Pet-Platz frei ist; Konto (KONTO.cats) bleibt unveraendert.
 if (S.beg && !S.catMig) { S.catMig = 1; if (S.beg.def === "katze") S.beg.def = ""; if (catOwnedList().length > 0 && !S.beg.catPet && !S.beg.pet && !S.beg.fam && !(KONTO.fam && (KONTO.fam.raak || KONTO.fam.falco))) S.beg.catPet = 1; }
 const petDef = () => { if (FAMDRAW) return famDef(); const id = S.beg && S.beg.pet; return id && KONTO.pets[id] && PETSPR[EGG_BY[id] && EGG_BY[id].pet] ? EGG_BY[id] : null; };
-const petOn = () => !!petDef() && !reitOn();
+const petOn = () => !!petDef() && !reitVis();
 function petAt(name, i, px, bottom, dir) {
   const d = petDef(); if (!d) return; if (dopOv && !PETSPR[dopOv.p]) { dopAlt(name, i, px, bottom, dir); return; }
   const P = PETSPR[dopOv ? dopOv.p : d.pet]; if (!P.im) { P.im = new Image(); P.im.src = P.img; }
@@ -6103,7 +6403,7 @@ function drawEgg(x, bottom, now, opts) {   // Z = ZOOM: Ei-Frames sind seit 14.1
   if (hatching) { const t = now - UI.hatchAt; f = t < 900 ? 2 + (Math.floor(t / 120) % 2) : t < 2000 ? 4 + Math.min(2, Math.floor((t - 900) / 370)) : 7; }
   else if (p >= .9) f = 4 + (Math.floor(now / 500) % 3 === 2 ? 1 : 0) * 0 + (p >= .97 ? 1 : 0);
   else if (p >= .6) f = Math.floor(now / 900) % 3 === 2 ? 2 + (Math.floor(now / 150) % 2) : 0;
-  const Z = ZOOM * (a.w >= 48 ? .5 : 1), px = x - (reitOn() && !DISM ? 40 : 84) * (opts.home ? WALK.dir : 1),   // hinter dem Tierbegleiter (hintereinander), beim Reiten direkt hinter der Figur
+  const Z = ZOOM * (a.w >= 48 ? .5 : 1), px = x - (reitVis() && !DISM ? 40 : 84) * (opts.home ? WALK.dir : 1),   // hinter dem Tierbegleiter (hintereinander), beim Reiten direkt hinter der Figur
     dw = a.w * Z, dh = a.h * Z;
   ctx.save(); if (a.tint) ctx.filter = a.tint; ctx.drawImage(EGGS.im, a.x + f * a.w, a.y, a.w, a.h, Math.round(px - a.ax * Z), Math.round(bottom - dh), dw, dh); ctx.restore();
 }
@@ -7189,6 +7489,154 @@ function drawBgImg(walking, now, inDg) {
   drawOutLt(ltKey, "n", off, now, BG_DY[code] || 0);
   return true;
 }
+
+// ---------- Entwicklung (30.12., Sebastian) ----------
+// Wie bei den Pokemon-Spielen: Bildschirm dunkelt ab, die Figur blinkt als weisse Silhouette immer schneller zwischen alter und neuer Stufe,
+// Strahlenkranz und Energiepunkte laufen zusammen, Blitz, dann erscheint die neue Stufe mit Funkeln, Fanfare und Texttafel. Ton ueber Web Audio.
+const EVO_T = 10200, EVO_FLASH = 6400, EVO_REVEAL = 6800, EVO_SIL = "brightness(0) invert(1) drop-shadow(0 0 3px #ffe9a0)";
+const EVO_SW = (() => { const a = []; let t = 1000, d = 520; while (t < EVO_FLASH - 250) { a.push(Math.round(t)); d = Math.max(80, d * .87); t += d; } return a; })();
+const evoH = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function evoSound() {
+  if (!soundOn || !audio || audio.state !== "running") return;
+  const A = audio, t0 = A.currentTime + .05;
+  const tone = (f, t, d, type, v, f2) => {
+    const o = A.createOscillator(), g = A.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0 + t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t + d);
+    g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(v, t0 + t + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + t + d);
+    o.connect(g).connect(A.destination); o.start(t0 + t); o.stop(t0 + t + d + .03);
+  };
+  // Einleitung: geheimnisvolle Quinte
+  tone(196, 0, .9, "triangle", .07); tone(294, .3, .9, "triangle", .06);
+  // Schwellender Klangteppich, der bis zum Blitz ansteigt
+  [0, 6].forEach(cents => {
+    const o = A.createOscillator(), g = A.createGain();
+    o.type = "sawtooth"; o.detune.value = cents;
+    o.frequency.setValueAtTime(98, t0 + 1); o.frequency.exponentialRampToValueAtTime(392, t0 + EVO_FLASH / 1000);
+    g.gain.setValueAtTime(0, t0 + 1); g.gain.linearRampToValueAtTime(.022, t0 + EVO_FLASH / 1000 - .2); g.gain.linearRampToValueAtTime(0, t0 + EVO_FLASH / 1000 + .15);
+    o.connect(g).connect(A.destination); o.start(t0 + 1); o.stop(t0 + EVO_FLASH / 1000 + .2);
+  });
+  // Ticks im Takt der Silhouette: Tonleiter nach oben, immer schneller
+  EVO_SW.forEach((ms, i) => {
+    const semis = [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5), f = 392 * Math.pow(1.05946, semis), t = ms / 1000;
+    tone(f, t, .1, "square", .04); tone(f / 2, t, .12, "triangle", .05);
+    if (i % 2 === 0) tone(98, t, .08, "sine", .08);
+  });
+  // Aufstieg zum Blitz und Schlag
+  const tf = EVO_FLASH / 1000;
+  tone(300, tf - .5, .5, "sine", .08, 2600); tone(150, tf - .5, .5, "sawtooth", .03, 1300);
+  try {
+    const n = Math.floor(A.sampleRate * .8), buf = A.createBuffer(1, n, A.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain();
+    src.buffer = buf; fl.type = "lowpass"; fl.frequency.setValueAtTime(300, t0 + tf - .4); fl.frequency.exponentialRampToValueAtTime(7000, t0 + tf);
+    g.gain.setValueAtTime(.0, t0 + tf - .4); g.gain.linearRampToValueAtTime(.16, t0 + tf); g.gain.exponentialRampToValueAtTime(.001, t0 + tf + .7);
+    src.connect(fl).connect(g).connect(A.destination); src.start(t0 + tf - .4);
+  } catch (e) { }
+  tone(65, tf, .8, "sine", .2); tone(130, tf, .5, "triangle", .12);
+  // Fanfare bei der Enthuellung (C-Dur, wie die Gluecklich-Fanfare der Pokemon-Spiele)
+  const tr = EVO_REVEAL / 1000 + .1;
+  [[523.25, 0, .13], [523.25, .15, .13], [523.25, .3, .13], [523.25, .45, .45], [415.3, .95, .26], [466.16, 1.23, .26], [523.25, 1.51, .9]].forEach(([f, t, d]) => {
+    tone(f, tr + t, d, "square", .05); tone(f * 2, tr + t, d, "triangle", .035); tone(f / 2, tr + t, d, "triangle", .05);
+  });
+  [[659.25, 1.51], [783.99, 1.51], [1046.5, 1.51]].forEach(([f, t]) => tone(f, tr + t, 1.4, "triangle", .04));
+  // Funkeln
+  [1568, 2093, 2637, 3136, 2637, 3136, 4186].forEach((f, i) => tone(f, tr + 1.7 + i * .11, .35, "sine", .025));
+}
+function evoDraw(now) {
+  const t = now - UI.evolve;
+  if (UI.evoSnd !== UI.evolve) { UI.evoSnd = UI.evolve; UI.evoFrom = Math.max(0, S.stage - 1); evoSound(); }
+  const keep = S.stage, from = UI.evoFrom, cx = 120, cy = 136;
+  const fig = (stage, sil, sx, sy) => {
+    ctx.save(); ctx.translate(cx, 196); ctx.scale(sx || 1, sy || 1); ctx.translate(-cx, -196);
+    S.stage = stage; EVO_FILTER = sil ? EVO_SIL : "";
+    try { drawDisco(cx, 196, now, {}); } finally { S.stage = keep; EVO_FILTER = ""; }
+    ctx.restore();
+  };
+  // Abdunkeln
+  const dark = t < 800 ? t / 800 : t < EVO_REVEAL ? 1 : Math.max(0, 1 - (t - EVO_REVEAL) / 2400);
+  ctx.fillStyle = "rgba(8,6,22," + (.78 * dark).toFixed(3) + ")"; ctx.fillRect(0, 20, 240, 176);
+  // Leuchtkugel und Strahlenkranz
+  const grow = t < 1000 ? 0 : Math.min(1, (t - 1000) / (EVO_FLASH - 1000));
+  const after = t < EVO_REVEAL ? 0 : Math.min(1, (t - EVO_REVEAL) / 2600);
+  const glowA = (t < EVO_REVEAL ? grow * .55 : .9 * (1 - after)), rayA = (t < EVO_REVEAL ? grow * .5 : .75 * (1 - after));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 20, 240, 176); ctx.clip();
+  if (glowA > .01) {
+    const rad = 26 + 74 * (t < EVO_REVEAL ? grow : 1 + after * .6), gr = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
+    gr.addColorStop(0, "rgba(255,248,210," + glowA.toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,200,90,0)");
+    ctx.fillStyle = gr; ctx.fillRect(0, 20, 240, 176);
+  }
+  if (rayA > .01) {
+    ctx.translate(cx, cy); ctx.rotate(now / 2600);
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, w = .07 + .04 * Math.sin(now / 300 + i), L = 190;
+      ctx.fillStyle = "rgba(255,238,160," + (rayA * (i % 2 ? .3 : .5)).toFixed(3) + ")";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); ctx.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
+  // Figur
+  if (t < 1000) {
+    fig(from, false);
+  } else if (t < EVO_FLASH) {
+    const idx = EVO_SW.filter(x => x <= t).length, k = grow, pul = 1 + .05 * Math.sin(now / (200 - 130 * k));
+    fig(idx % 2 === 0 ? from : keep, true, pul, 1 / pul);
+  } else if (t < EVO_REVEAL) {
+    fig(keep, true, 1.1, 1.1);
+  } else {
+    const k = t - EVO_REVEAL, pop = 1 + .22 * Math.max(0, 1 - k / 450) * Math.cos(k / 70);
+    fig(keep, false, pop, pop);
+    if (k < 600) { ctx.globalAlpha = 1 - k / 600; fig(keep, true, pop, pop); ctx.globalAlpha = 1; }
+  }
+  // Energiepunkte: laufen bis zum Blitz zusammen, danach als Funken nach aussen
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 20, 240, 176); ctx.clip();
+  for (let i = 0; i < 56; i++) {
+    const a = evoH(i) * 6.2832, sp = .6 + evoH(i + 99) * .8, ph = evoH(i + 7), sz = evoH(i + 31) > .7 ? 3 : 2;
+    let r, al;
+    if (t >= 1000 && t < EVO_FLASH) { const u = (((t - 1000) / 1700) * sp + ph) % 1; r = 128 * (1 - u) + 6; al = Math.min(1, u * 3) * .95; }
+    else if (t >= EVO_REVEAL) { const u = (t - EVO_REVEAL) / 2600; r = 10 + u * 150 * sp * (.5 + evoH(i + 3)); al = Math.max(0, 1 - u * 1.1); }
+    else continue;
+    if (al <= .02) continue;
+    ctx.globalAlpha = al; ctx.fillStyle = i % 3 === 0 ? "#fff6c8" : i % 3 === 1 ? "#f2c45a" : "#c8e6ff";
+    ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * .8), sz, sz);
+  }
+  ctx.globalAlpha = 1;
+  // Ringwellen beim Enthuellen
+  if (t >= EVO_REVEAL && t < EVO_REVEAL + 1600) {
+    for (let j = 0; j < 3; j++) {
+      const u = (t - EVO_REVEAL - j * 220) / 1200; if (u <= 0 || u >= 1) continue;
+      ctx.globalAlpha = (1 - u) * .8; ctx.strokeStyle = j % 2 ? "#f2c45a" : "#fff6c8"; ctx.lineWidth = 3 - u * 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 14 + u * 120, (14 + u * 120) * .8, 0, 0, 6.2832); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Funkeln um die neue Stufe
+  if (t > EVO_REVEAL + 800) {
+    for (let i = 0; i < 10; i++) {
+      const ph = (now / 900 + evoH(i + 50)) % 1, sx = cx + (evoH(i + 60) - .5) * 120, sy = cy + (evoH(i + 70) - .5) * 100, sz = ph < .5 ? ph * 2 : (1 - ph) * 2;
+      ctx.globalAlpha = sz; ctx.fillStyle = "#fff6c8";
+      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 4 * sz, 2, Math.round(8 * sz) + 1); ctx.fillRect(Math.round(sx) - 4 * sz, Math.round(sy), Math.round(8 * sz) + 1, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // Blitz
+  const wh = t < EVO_FLASH - 350 ? 0 : t < EVO_FLASH ? (t - (EVO_FLASH - 350)) / 350 : t < EVO_REVEAL ? 1 : Math.max(0, 1 - (t - EVO_REVEAL) / 800);
+  if (wh > 0) { ctx.fillStyle = "rgba(255,255,248," + wh.toFixed(3) + ")"; ctx.fillRect(0, 20, 240, 176); }
+  // Texte
+  if (t < EVO_FLASH) {
+    const a = Math.min(1, t / 500); ctx.globalAlpha = a;
+    text(fitText("Was? " + N + " entwickelt sich!", 232, 11), 120, 214, "#d9a640", 11, "center");
+    text("…".repeat(1 + Math.floor(t / 400) % 3).padEnd(3, " "), 120, 230, "#e6e1d3", 10, "center");
+    ctx.globalAlpha = 1;
+  } else if (t >= EVO_REVEAL + 700) {
+    const a = Math.min(1, (t - EVO_REVEAL - 700) / 500); ctx.globalAlpha = a;
+    text("Stufe " + (keep + 1), 120, 46, "#f2c45a", 14, "center");
+    text(fitText("Glückwunsch! " + N + " hat sich", 232, 11), 120, 214, "#d9a640", 11, "center");
+    text(fitText("zu " + STAGES[keep].name + " entwickelt!", 232, 10), 120, 230, "#e6e1d3", 10, "center");
+    ctx.globalAlpha = 1;
+  }
+  if (t >= EVO_T) { UI.mode = "home"; say("Ich bin jetzt " + STAGES[S.stage].name + "!", 4000); }
+}
 function render(now) {
   const realNow = now, rdt = Math.min(250, realNow - (UI.rl || realNow)); UI.rl = realNow;
   if (S.pause) { if (!UI.iceNow) UI.iceNow = now; now = UI.iceNow; } else UI.iceNow = 0;   // Pause: Animation steht still
@@ -7239,13 +7687,7 @@ function render(now) {
 
   const inCombat = !!UI.combat;
   if (UI.mode === "evolve") {
-    const p = (now - UI.evolve) / 3200;
-    const flick = Math.floor(now / Math.max(40, 220 - p * 200)) % 2;
-    ctx.fillStyle = "rgba(255,240,200," + Math.min(.6, p * .8) + ")"; ctx.fillRect(0, 20, 240, 176);
-    drawDisco(120, 196, now, { flash: flick === 0 && p < .85 });
-    text(N + " entwickelt sich!", 120, 214, "#d9a640", 11, "center");
-    text(STAGES[S.stage].name, 120, 230, "#e6e1d3", 10, "center");
-    if (p >= 1) { UI.mode = "home"; say("Ich bin jetzt " + STAGES[S.stage].name + "!", 4000); }
+    evoDraw(now);
   } else if (inCombat) {
     const c = UI.combat;
     drawDisco(64, 196, now, { lunge: now < UI.lunge ? 6 : 0, flash: false, ko: false });
@@ -7500,6 +7942,28 @@ function render(now) {
     if (e === "Rückblick") { l1 = "Verpasste Bosse und Gegner nachholen"; l2 = "Halten: öffnen"; }
     else if (typeof e !== "string") { l1 = e.echo === "dex" ? "Alte Gegner für den Monsterdex" : e.echo === "mon" ? "Ein Kampf gegen " + e.mon + " (fehlt im Dex)" : DG_THEMES[e.th].n[0] + " · Boss: " + bossOf(e).n; l2 = dgBlock() || "Halten: betreten"; }
     footer(l1, l2);
+  }
+
+  if (UI.mode === "reitwahl") {
+    const E = reitAskEntries(); UI.rwSel = Math.min(UI.rwSel || 0, E.length - 1);
+    ctx.fillStyle = "#050806"; ctx.fillRect(14, 24, 212, 172);
+    ctx.strokeStyle = "#d9a640"; ctx.lineWidth = 1; ctx.strokeRect(14.5, 24.5, 211, 171);
+    text("Welches Reittier?", 22, 38, "#d9a640", 10);
+    text(UI.rwFuss ? "Quest" : "Reise", 218, 38, "#98a394", 9, "right");
+    let y = 46;
+    const rwH = E.map(e => e === "zurueck" ? 14 : 20), rw0 = winStart(rwH, UI.rwSel, LIST_Y1 - y), rw1 = winEnd(rwH, rw0, LIST_Y1 - y);
+    listArrows(rw0 > 0, rw1 < E.length);
+    E.forEach((e, i) => {
+      if (i < rw0 || i >= rw1) return;
+      const sel = i === UI.rwSel, h = e === "zurueck" ? 14 : 20;
+      if (sel) { ctx.fillStyle = "#2c3b30"; ctx.fillRect(18, y, 204, h - 1); }
+      const nm = e === "zurueck" ? "Zurück" : e === "fuss" ? "Zu Fuß (ohne Reittier)" : MOUNT_NAMES[e];
+      text((sel ? "› " : "  ") + fitText(nm, 150, 9), 22, y + (e === "zurueck" ? 10 : 13), sel ? "#f2c45a" : "#e6e1d3", 9);
+      if (e !== "zurueck" && e !== "fuss" && e === S.beg.last) text("zuletzt", 218, y + 13, "#98a394", 8, "right");
+      y += h;
+    });
+    const e = E[UI.rwSel];
+    footer(e === "zurueck" ? "Nichts wird gestartet" : e === "fuss" ? "Ohne Reittier: keine Reittier-Boni, die Quest dauert länger" : (MOUNT_INFO[e] || MOUNT_NAMES[e]), e === "zurueck" ? "Halten: zurück" : "Tippen: wechseln · Halten: aufbrechen");
   }
 
   // Sammeln: Jagen, Beeren, Fischen, je zwei Zeilen
@@ -7898,7 +8362,7 @@ const setNamesP = st => setNames(st);   // 4 Boss-Teile, dann das Quest-Teil
 const ksEntries = () => [...setNamesP(SETS[UI.kSet || 0]).map(n => ({ k: "piece", n })), { k: "all" }, { k: "back" }];
 const SATZ_N = ["Kampf", "Quest", "Reise"];
 const svEntries = () => [...SATZ_N.map((n, i) => ({ k: "load", i })), ...SATZ_N.map((n, i) => ({ k: "save", i })), { k: "back" }];
-const RMODES = { gear: ["rs", gearEntries], gpick: ["rp", pickEntries], bilanz: ["rb", bilEntries], kammer: ["rk", kEntries], kset: ["rq", ksEntries], saetze: ["rv", svEntries], formen: ["rf", fmEntries], sterne: ["rg", sgEntries] };
+const RMODES = { gear: ["rs", gearEntries], gpick: ["rp", pickEntries], bilanz: ["rb", bilEntries], kammer: ["rk", kEntries], kset: ["rq", ksEntries], saetze: ["rv", svEntries], formen: ["rf", fmEntries], sterne: ["rg", sgEntries], epilog: ["re", () => epEntries()] };
 function rPanel(title, right, col) {
   ctx.fillStyle = "#050806"; ctx.fillRect(14, 24, 212, 172);
   ctx.strokeStyle = "#d9a640"; ctx.lineWidth = 1; ctx.strokeRect(14.5, 24.5, 211, 171);
@@ -8050,6 +8514,22 @@ function drawRuestung() {
     if (e.k === "sg") { l0 = SGN[e.key].n + ": " + sgD(e.key); h = sgOn() ? (sgKey() === e.key ? "Aktive Gestalt" : level() >= 10 ? "Halten: Sternbild wechseln" : "Läuft schon") : S.wf ? "Erst zurückverwandeln" : "Halten: leuchten (10 Min.)"; }
     footer(l0, h, "#e6e1d3");
   }
+  if (m === "epilog") {
+    const E0 = epiS(), W = epiW();
+    rPanel("Epilog", E0.end ? "erzählt" : "Etappe " + (E0.e + 1) + "/3"); text(fitText(EPI.name, 196, 9), 22, 50, "#f2c45a", 9);
+    EPI.et.forEach((et, i) => text(fitText((i < E0.e ? "● " : i === E0.e ? "› " : "· ") + (i + 1) + " " + et.n, 196, 9), 22, 62 + i * 11, i < E0.e ? "#8fcf8f" : i === E0.e ? "#e6e1d3" : "#6a7568", 9));
+    if (W) { text(fitText("Titel: " + W.titel, 196, 9), 22, 100, "#f2c45a", 9); text(fitText("Andenken: " + W.andenken, 196, 9), 22, 112, "#f2c45a", 9); }
+    const y0 = W ? 126 : 100;
+    E.forEach((e, i) => {
+      const y = y0 + i * 12; rRow(y, i === sel); const hi = i === sel ? "#f2c45a" : "#e6e1d3";
+      text(fitText((i === sel ? "› " : "  ") + (e.k === "go" ? "Etappe " + (E0.e + 1) + ": " + EPI.et[E0.e].n : e.k === "wahl" ? EPI.wahl[e.i].n : "Zurück"), 196, 9), 22, y + 9, hi, 9);
+    });
+    const e = E[sel]; let l0 = "Zurück zum Menü", h = "Halten: zurück";
+    if (e.k === "go") { l0 = EPI.et[E0.e].info; const why = epiBlock(); h = why || "Halten: starten (Energie " + advEn() + ")"; }
+    if (e.k === "wahl") { const w = EPI.wahl[e.i]; l0 = w.andenken + ": " + w.bonus + " (+1 Moral je Sieg)"; const why = epiBlock(); h = why || "Halten: wählen (Energie " + advEn() + ")"; }
+    if (e.k === "back" && W) l0 = "Andenken: +1 Moral je Sieg, " + W.bonus;
+    footer(l0, h, "#e6e1d3");
+  }
   if (m === "saetze") {
     rPanel("Ausrüstungssätze", "");
     const RH = 12, VIS = Math.floor((LIST_Y1 - LIST_Y0) / RH), t0 = rTop(E.length, sel, VIS);
@@ -8136,6 +8616,11 @@ function rHold() {
     if (!SM) S.ws--; S.sf = { end: S.clock + 600000, c: e.key }; UI.shift = performance.now() + 560;
     log(N + " leuchtet auf: Sternengestalt " + SGN[e.key].n + " (10 Min., " + S.ws + "/" + wsMax() + " Ladungen übrig).", "x"); say("Sternengestalt: " + SGN[e.key].n + "!");
     save(); UI.mode = S.adv ? "adventure" : "home"; return;
+  }
+  if (m === "epilog") {
+    if (e.k === "back") { UI.mode = "menu"; UI.page = "charakter"; UI.menu = 0; return; }
+    if (e.k === "go") return epiGo();
+    if (e.k === "wahl") return epiPick(e.i);
   }
   if (m === "saetze") {
     if (e.k === "back") { UI.mode = "gear"; return; }
@@ -8499,6 +8984,25 @@ function psnBack(e) {
   S.rations = Math.max(0, Math.round(e.rations)); S.gold = Math.max(0, Math.round(e.gold));
   if (!S.ko && S.hpMax > 0) { let hp = Math.round(e.hp * S.hpMax / 100); if (hp < 1 && S.hp > 0) hp = 1; hp = Math.min(S.hpMax, hp); if (hp !== S.hp) S.hp = hp; }
 }
+// ---- Spielstil (30.12., Sebastian): Zaehler der letzten 7 Tage aus echten Spieldaten (Quests, Kaempfe, Dorf, Abenteuer, Geld, Antworten, Oeffnungszeiten, Biom) ----
+let psnInKi = false, psnGold = null, psnAus = 0, psnEin = 0, psnMkSeen = false, psnOpened = false, psnLastAct = 0, psnAdvT = 0;
+const PSN_BIOMS = Object.keys(BIOM_NAME);   // Biom-Slot = Index in dieser Liste (nur hinten anhaengen, wie im Layout b11be45b)
+function psnStil(k, n) { if (!psnOn() || !S.pers || !S.pers.stil) return; KI.stilAdd(S.pers, k, n == null ? 1 : n); }
+function psnPfl() { if (!psnInKi) psnStil(KI.PS.PFLEGE); }   // Spieler fuettert/pflegt selbst (nicht die KI)
+function psnGoldWatch() {   // Geldverhalten: Ausgaben und Einnahmen des Spielers (in Schritten zu 5 Gold), Handel = Aenderung im Markt
+  if (!psnOn() || !S.pers) return; if (UI.mode === "market") psnMkSeen = true;
+  if (psnGold === null) { psnGold = S.gold; return; }
+  const d = S.gold - psnGold; psnGold = S.gold; if (!d) return;
+  if (psnMkSeen) { psnStil(KI.PS.HANDEL); psnMkSeen = UI.mode === "market"; }
+  if (d < 0) { psnAus -= d; while (psnAus >= 5) { psnStil(KI.PS.AUSGABE); psnAus -= 5; } } else { psnEin += d; while (psnEin >= 5) { psnStil(KI.PS.EINNAHME); psnEin -= 5; } }
+}
+function psnBiomIdx() { return PSN_BIOMS.indexOf(BIOM); }
+function psnFavName() { const f = S.pers && S.pers.stil && S.pers.stil.fav1; return f ? BIOM_NAME[PSN_BIOMS[f - 1]] || "" : ""; }
+function psnStilSay() {   // Wiedersehen nach Abwesenheit, Heimweh nach dem Lieblingsbiom (je einmal, solange es gilt)
+  const f = KI.stilTake(S.pers); if (!f) return;
+  if (f & KI.F_WIEDER) { const a = S.pers.stil.away; say("Da bist du ja wieder! " + a + " Tage, ich habe dich vermisst.", 5000); log(N + " freut sich über das Wiedersehen nach " + a + " Tagen (Gesellschaft steigt).", "x"); psnIco("herz", 3400); }
+  else if (f & KI.F_HEIMSAY) { const fv = psnFavName(); if (fv) { sayLater("Ich vermisse " + fv + "… wann reisen wir wieder hin?", 1500, 4500); log(N + " hat Heimweh nach " + fv + " (Gesellschaft sinkt schneller).", "x"); } }
+}
 // ---- Aktionen mit echter Wirkung, Icons, Dorf-Szene, Puppe, Audiosignal (30.12., Sebastian) ----
 let psnWant = 0, psnDorfT = 0, psnLastTap = Date.now();
 function psnNd(i, d) { S.need[i] = Math.max(0, Math.min(100, S.need[i] + d)); }
@@ -8520,8 +9024,8 @@ function psnPing() {   // zwei aufsteigende Toene, leiser als der Beduerfnis-Ala
   [[523, 0], [784, .13]].forEach(([f, dt]) => { const o = audio.createOscillator(), g = audio.createGain(), t = t0 + dt; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.035, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .17); });
 }
 function psnPoke() {   // jedes Tippen: Zeitstempel; Antwort auf "Spiel mit mir" gibt Moral
-  psnLastTap = Date.now();
-  if (psnWant && performance.now() < psnWant && UI.mode === "home") { psnWant = 0; psnNd(2, 3); say("Danke, das tut gut!", 2200); act("cheer", 1400); psnIco("herz", 3400); }
+  psnLastTap = Date.now(); psnLastAct = psnLastTap; if (UI.mode === "market") psnMkSeen = true; psnGoldWatch();
+  if (psnWant && performance.now() < psnWant && UI.mode === "home") { psnWant = 0; psnStil(KI.PS.PFLEGE); psnNd(2, 3); say("Danke, das tut gut!", 2200); act("cheer", 1400); psnIco("herz", 3400); }
 }
 const PSN_ICO_ACT = ["brot", "brot", "gold", "mond", "herz", "schwert", "herz", "gold", "herz", "herz", "denk"];
 const PSN_IM = {};
@@ -8571,7 +9075,10 @@ function psnAdapter(prof) {
       }
       return true;
     },
-    run: a => {
+    run: a => { psnGoldWatch(); psnInKi = true; try { return psnRunAct(a); } finally { psnInKi = false; psnGold = S.gold; } },
+  };
+}
+function psnRunAct(a) {
       switch (a) {
         case KI.PA.ESSEN_LAGER: feed(); return { ok: true, txt: "" };
         case KI.PA.ESSEN_GASTHAUS: { const pr = svcPrice("feast"); S.gold -= pr; S.need[0] = 100; S.need[2] = Math.min(100, S.need[2] + 25); S.insp = true; return { ok: true, txt: "" }; }
@@ -8586,8 +9093,6 @@ function psnAdapter(prof) {
         case KI.PA.NICHTS: psnNd(1, 3); return { ok: true, txt: "" };
       }
       return { ok: false, txt: "" };
-    },
-  };
 }
 function psnInst() {
   if (psnI && psnFig === CID) return psnI;
@@ -8596,8 +9101,10 @@ function psnInst() {
 // alle 15 Spielminuten ein Schritt (nach Pausen oder Spruengen der Uhr hoechstens 8)
 function psnTick(live) {
   if (!S || S.pause || !psnOn()) return;
-  const I = psnInst(); if (!S.pers || S.pers.ver !== 1) S.pers = I.init();
+  const I = psnInst(); if (!S.pers || S.pers.ver !== 1) S.pers = I.init(); if (!S.pers.stil) S.pers.stil = KI.stilNew();
   const p = S.pers, T = Math.floor(psnClock(S.clock) / 900);
+  if (!psnOpened || (live && Date.now() - psnLastAct > 1800000)) { psnOpened = true; KI.open(p, psnEnv(T * 900)); }   // Spiel/Figur geoeffnet: Sitzung, Tageszeit, Wiedersehen
+  if (live) { psnLastAct = Date.now(); psnGoldWatch(); }
   if (S.adv) psnSeen = true;
   if (p.advActive && !S.adv && !UI.combat && UI.mode === "home" && psnSeen) psnEnd();
   if (!psnLastT || T < psnLastT) psnLastT = T;
@@ -8606,11 +9113,13 @@ function psnTick(live) {
     psnLastT++;
     if (p.advActive && !S.adv && UI.mode === "home" && (psnSeen || --psnGrace <= 0)) psnEnd();   // "Ja" gesagt, aber nichts gestartet: nach 8 Ticks weiter
     const paused = UI.mode !== "home" || !!UI.combat || S.ko || !!S.adv || !!S.rest || !!S.pause;
+    if (live) { if (S.adv) KI.stilAdd(p, KI.PS.ABENT, 1); else if (UI.mode === "dorf" || UI.mode === "lager" || UI.mode === "market") KI.stilAdd(p, KI.PS.DORF, 1); if (S.rest || isTrance()) KI.stilAdd(p, KI.PS.RAST, 1); KI.stilBiom(p, psnBiomIdx()); }
     const e = psnEnv(psnLastT * 900), o = I.step(p, e, paused); psnBack(e);
     if (o.ask) { if (live) psnAsk(o); else I.askTimeout(p); break; }
     if (p.askOpen && UI.mode !== "kiask" && ++psnAskT >= 4) { I.askTimeout(p); psnAskT = 0; }
     if (o.acted && live && !(o.act === KI.PA.SCHLAFEN && isTrance())) psnShow(o, I);
   }
+  if (live && UI.mode === "home" && !S.ko && !UI.combat) psnStilSay();
 }
 const PSN_ANIM = { eat: "eat", sleep: "sit", sit: "sit", attack: "cheer", interact: "interact", walk: "cheer" };
 function psnShow(o, I) {
@@ -8622,6 +9131,7 @@ function psnShow(o, I) {
   if (!S.adv) { psnIco(PSN_ICO_ACT[o.act] || "denk", 3400); if ([1, 2, 4, 5, 6, 7].includes(o.act)) psnDorfT = performance.now() + 4000; }
 }
 function psnAsk(o) {
+  if (!o.notruf && o.askVar) o.say = o.askVar === 1 ? "Hast du einen Auftrag für uns? Ich helfe gern." : "Wollen wir wieder los? Ich bin bereit für ein Abenteuer.";
   UI.mode = "kiask"; UI.kiSel = 0; UI.kiQ = o.say; psnAskT = 0; act("interact", 1800); psnPing(); say(o.say, 12000); log(N + ": „" + o.say + "“", o.notruf ? "bad" : "x");
 }
 function psnAskEntries() {
@@ -8652,18 +9162,19 @@ function psnEnd() {
   if (!psnOn() || !S.pers || !S.pers.advActive) return;
   const e = psnEnv(Math.floor(psnClock(S.clock) / 900) * 900); psnInst().event(S.pers, e, KI.PE.ENDE); psnBack(e); psnSeen = false; psnGrace = 0;
 }
-function psnEvt(ev) {   // Ereignis aus dem Abenteuer (nur wenn die KI es angefragt hat)
+function psnEvt(ev) {   // Ereignis aus dem Abenteuer (nur wenn die KI es angefragt hat); Spielstil-Zaehler laufen immer
+  if (ev === KI.PE.QUEST) psnStil(KI.PS.QUEST); else if (ev === KI.PE.BEUTE) psnStil(KI.PS.SAMMELN);
   if (!psnOn() || !S.pers || !S.pers.advActive) return;
   const e = psnEnv(Math.floor(psnClock(S.clock) / 900) * 900), s = psnInst().event(S.pers, e, ev); psnBack(e);
   if (s) sayLater(s, 1800, 3200);
 }
-function psnFight(won, boss) { psnEvt(won ? (boss ? KI.PE.BOSS : KI.PE.SIEG) : KI.PE.KO); }
+function psnFight(won, boss) { psnStil(won ? (boss ? KI.PS.BOSS : KI.PS.SIEG) : KI.PS.NIEDER); psnEvt(won ? (boss ? KI.PE.BOSS : KI.PE.SIEG) : KI.PE.KO); }
 // Menue Charakter: Persoenlichkeit und Treffpunkt-Test (Gegenueber der Reihe nach)
 function psnInfo() {
   const I = psnInst(), p = S.pers; if (!p || p.ver !== 1) { say("Noch nichts zu erzählen."); return; }
   const e = psnEnv(0), tn = ["Mut", "Neugier", "Treue", "Ego", "Fürsorge"].map((n, i) => n + " " + Math.round(p.trait[i] * 100)).join(", ");
-  UI.kiTitle = N; UI.kiLines = null; UI.kiData = { label: I.label(p), mood: I.mood(p, e), tr: p.trait.slice(0, 5), acc: p.acc, dec: p.dec, st: p.advActive ? "im Abenteuer" : p.askOpen ? "Frage offen" : "" }; UI.mode = "kiinfo";
-  log(N + ": " + I.label(p) + " (" + tn + "). Stimmung " + I.mood(p, e) + ", Zusagen " + p.acc + ", Absagen " + p.dec + (p.advActive ? ", im Abenteuer" : "") + (p.askOpen ? ", Frage offen" : "") + ".", "x");
+  UI.kiTitle = N; UI.kiLines = null; const bn = KI.beiname(p), st = p.stil || KI.stilNew(); UI.kiData = { label: I.label(p), bn, mood: I.mood(p, e), tr: p.trait.slice(0, 5), arr: st.arr.slice(), fav: psnFavName(), heim: !!(st.flags & KI.F_HEIM), acc: p.acc, dec: p.dec, st: p.advActive ? "im Abenteuer" : p.askOpen ? "Frage offen" : "" }; UI.mode = "kiinfo";
+  log(N + ": " + I.label(p) + (bn ? ", " + bn : "") + " (" + tn + "). Stimmung " + I.mood(p, e) + ", Zusagen " + p.acc + ", Absagen " + p.dec + (p.advActive ? ", im Abenteuer" : "") + (p.askOpen ? ", Frage offen" : "") + ".", "x");
 }
 function psnMeet() {
   const I = psnInst(), p = S.pers; if (!p || p.ver !== 1) { say("Noch keine Geschichte zum Erzählen."); return; }
@@ -8692,14 +9203,16 @@ function psnInfoDraw() {
   ctx.fillRect(cx - 3, cy - 2, 1.5, 2); ctx.fillRect(cx + 1.5, cy - 2, 1.5, 2); ctx.beginPath();
   if (mi === 0) ctx.arc(cx, cy, 3.4, 0.25, 2.9); else if (mi === 1) { ctx.moveTo(cx - 3, cy + 3); ctx.lineTo(cx + 3, cy + 3); } else if (mi === 2) { ctx.arc(cx, cy + 6, 3, 3.5, 5.9); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx - 1, cy - 3); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx + 1, cy - 3); } else ctx.arc(cx, cy + 6.5, 3, 3.5, 5.9);
   ctx.stroke(); ctx.lineWidth = 1;
-  text(D.mood, 90, 91, "#e6e1d3", 9); if (D.st) text(D.st, 222, 91, "#e07a5f", 8, "right");
+  text(D.mood, 90, 91, "#e6e1d3", 9); if (D.st) text(D.st, 222, 91, "#e07a5f", 8, "right"); if (D.bn) text(D.bn, 222, 80, "#f2c45a", 8, "right");
   ctx.fillStyle = "#2c3b30"; ctx.fillRect(18, 102, 204, 1);
   const T = [["Mut", "#e07a5f"], ["Neugier", "#6fb7d6"], ["Treue", "#8ccf7e"], ["Ego", "#d9a640"], ["Fürsorge", "#c58fd1"]];
   T.forEach((t, i) => { const y = 106 + i * 11, v = Math.max(0, Math.min(1, D.tr[i] || 0));
     text(t[0], 18, y + 7, "#e6e1d3", 8); ctx.fillStyle = "#1b231d"; ctx.fillRect(68, y, 120, 8); ctx.fillStyle = t[1]; ctx.fillRect(68, y, Math.round(120 * v), 8);
-    ctx.strokeStyle = "#3a4a3e"; ctx.strokeRect(68.5, y + .5, 119, 7); text(String(Math.round(v * 100)), 218, y + 7, "#e6e1d3", 8, "right"); });
+    ctx.strokeStyle = "#3a4a3e"; ctx.strokeRect(68.5, y + .5, 119, 7); text(String(Math.round(v * 100)), 218, y + 7, "#e6e1d3", 8, "right");
+    const ar = (D.arr || [])[i] || 0; if (ar >= 3) { ctx.fillStyle = "#8ccf7e"; ctx.fillRect(194, y + 1, 1, 6); ctx.fillRect(193, y + 2, 3, 1); ctx.fillRect(192, y + 3, 5, 1); ctx.fillRect(194, y + 4, 1, 3); } else if (ar <= -3) { ctx.fillStyle = "#e07a5f"; ctx.fillRect(194, y + 1, 1, 6); ctx.fillRect(193, y + 5, 3, 1); ctx.fillRect(192, y + 4, 5, 1); ctx.fillRect(194, y + 1, 1, 3); } });
   ctx.fillStyle = "#d9a640"; ctx.fillRect(18, 165, 204, 1);
   text("Zusagen " + D.acc, 18, 177, "#8ccf7e", 9); text("Absagen " + D.dec, 222, 177, "#e07a5f", 9, "right");
+  if (D.fav) text(fitText(D.heim ? "Heimweh" : "Ort: " + D.fav, 76, 8), 120, 177, D.heim ? "#e07a5f" : "#8c8a7a", 8, "center");
   footer("", "Tippen/Halten: zurück");
 }
 // KI-GLUE-END
@@ -8827,7 +9340,7 @@ function decayNeeds(hrs, onAdv) {
   if (S.ko || SM) return;   // Sternenmeer: zeitlos, Hunger und Muedigkeit stehen still
   S.need[0] = Math.max(0, S.need[0] - hrs * (onAdv ? 8 : 5));
   // Energie sinkt nicht mehr mit der Zeit (31.10., Sebastian), nur durch Unternehmungen, Reisen, Sammeln und Wasser.
-  S.need[2] = Math.max(0, S.need[2] - hrs * (S.need[0] < 25 ? 5 : 2));
+  S.need[2] = Math.max(0, S.need[2] - hrs * (S.need[0] < 25 ? 5 : 2) * (epiA("brannoc:winter") && BIOM === "wh" ? .5 : 1));
 }
 
 function addExh(why) {
@@ -8840,6 +9353,7 @@ function addExh(why) {
 
 // ---------- Aktionen ----------
 function feed() {
+  psnPfl();
   if (S.ko) { say(N + " ist bewusstlos."); return; }
   if (IS_SA && S.sa.kuchen > 0 && S.need[0] < 100) {   // Leibgericht: Kaesekuchen sattigt mehr, hebt die Laune und heilt etwas
     const h0 = S.need[0]; S.sa.kuchen--; S.sa.gegessen++; S.need[0] = Math.min(100, S.need[0] + 55); S.need[2] = Math.min(100, S.need[2] + 20);
@@ -8876,7 +9390,7 @@ function shortRest() {
   if (S.rest) { say("Die Rast läuft noch, " + restTxt() + " h."); return; }
   if (S.adv) { say("Nicht mitten im Abenteuer."); return; }
   if (S.ko) { say(N + " ist bewusstlos."); return; }
-  S.rest = Date.now() + REST_MS; act("sit", 2600);
+  S.rest = Date.now() + REST_MS - (epiA("malleus:vergehen") ? 900000 : 0); act("sit", 2600);
   say("Kurze Rast. Eine Stunde Ruhe, dann sehen wir weiter. (Energie +" + Math.round(100 / CH.rest.h * zeltMult()) + ")");
   log("Kurze Rast beginnt: 1 Stunde, Trefferwürfel " + hitDiceLeft() + "/" + level() + (S.hp < S.hpMax ? ", sie werden verbraucht, bis die TP voll sind." : ", die TP sind schon voll."));
   updateSheet(); save();
@@ -8943,10 +9457,11 @@ const WALK_WHO = () => marlaOn() ? "Maya" : moritzOn() ? "Ritzi" : BEG_NAMEN[beg
 // Fundtabelle je Begleiter (6.11.): Gewichte in % fuer [Zutaten, Ration/Ei, Gold, Hinweis, Trank, Sagenzutat], Summe 100
 const WALK_W = () => marlaOn() ? [26, 12, 10, 14, 28, 10] : moritzOn() ? [22, 8, 34, 16, 12, 8] : pogoB() ? [50, 14, 12, 14, 6, 4] : henB() ? [34, 34, 14, 10, 4, 4] : amaB() ? [34, 12, 14, 8, 28, 4] : mortB() ? [22, 8, 38, 22, 4, 6] : bommelB() ? [36, 14, 16, 14, 10, 10] : pickelB() ? [24, 8, 38, 16, 8, 6] : morchelB() ? [30, 10, 14, 10, 28, 8] : [36, 14, 30, 12, 4, 4];
 function walkFind() {
-  const w = WALK_W(), who = WALK_WHO(), a = IS_M && !compOn() ? "legt" : "bringt";
+  const w = WALK_W().slice(), who = WALK_WHO(), a = IS_M && !compOn() ? "legt" : "bringt";
+  if (epiA("gottri:verschonen") || epiA("gottri:beenden")) { w[4] += 6; w[0] = Math.max(0, w[0] - 6); }   // Andenken: öfter Heiltränke
   let r = Math.random() * 100, k = 0;
   while (k < 5 && r >= w[k]) { r -= w[k]; k++; }
-  if (k === 0) { const n = 1 + rnd(2) + (reitIs("hirsch") ? 1 : 0) + (petIs("eichhoernchen") || petIs("brummelchen") || petIs("setzling") || petIs("ahornkitz") || petIs("schirmchen") || petIs("strolch") || petIs("ropi") || petIs("knorz") || petIs("klecks") || petIs("gully") ? 1 : 0) + (morchelB() ? 1 : 0); ingS().z[BIOM] = zHave() + n; return [who + " " + a + " " + n + " " + ZI + " mit.", n + " " + ZI]; }
+  if (k === 0) { const n = 1 + rnd(2) + (epiA("disco:loesen") && pogoB() ? 1 : 0) + (reitIs("hirsch") ? 1 : 0) + (petIs("eichhoernchen") || petIs("brummelchen") || petIs("setzling") || petIs("ahornkitz") || petIs("schirmchen") || petIs("strolch") || petIs("ropi") || petIs("knorz") || petIs("klecks") || petIs("gully") ? 1 : 0) + (morchelB() ? 1 : 0); ingS().z[BIOM] = zHave() + n; return [who + " " + a + " " + n + " " + ZI + " mit.", n + " " + ZI]; }
   if (k === 1) { S.rations++; return IS_M && !compOn() ? [who + " legt ein Ei: +1 Ration.", "1 Ration (Ei)"] : [who + " hat Proviant gefunden.", "1 Ration"]; }
   if (k === 2) { const g = Math.round((5 * tier() + rnd(6)) * ((reitIs("maultier") || reitIs("riesentaube")) ? 1.1 : 1) * (petIs("frettchen") || petIs("kicher") ? 1.5 : 1)); S.gold += g; if (marlaOn()) return [who + " zaubert " + g + " Gold aus ihrem Hut.", g + " Gold"]; if (moritzOn()) return [who + " verkauft ein paar Fundstücke und Altmetall: " + g + " Gold.", g + " Gold"]; return [who + (catB() ? " schleppt einen Beutel mit " : mortB() ? " hebt " : " buddelt ") + g + " Gold" + (CAT ? " an." : MORT ? " aus dem Sand." : " aus."), g + " Gold"]; }
   if (k === 3) { S.walkLuck = 1; return [who + " wittert Beute: Glück beim nächsten Beutewurf.", "Fund-Hinweis (Beuteglück +1)"]; }
@@ -8955,6 +9470,7 @@ function walkFind() {
 }
 const FAX_BRIEFE = ["Ihr Antrag auf Heldentum wurde in dreifacher Ausfertigung abgelehnt.", "Bitte füllen Sie Formular 27b aus, bevor Sie den Drachen erschlagen.", "Der Archivar erinnert: Bücher bitte nicht anknabbern.", "Ihre Rüstung wurde zur Hauptuntersuchung vorgeladen.", "Mahnung: Sie schulden der Taverne noch einen Humpen.", "Gratulation, Sie haben nichts gewonnen!", "Das Amt für Wegelagerei teilt mit: heute geschlossen."];
 function checkWalk() {
+  if (epiA("malleus:anhalten") && epiOnce("ei")) { S.rations++; log("Goldenes Ei: Helene legt eine Ration extra.", "x"); }
   if ((petIs("faxtaube") || petIs("falti")) && S.faxDay !== dayOf(S.clock)) { S.faxDay = dayOf(S.clock); const br = FAX_BRIEFE[rnd(FAX_BRIEFE.length) - 1]; log("Fax-Taube bringt einen Brief: " + br, "x"); if (!isTrance()) say(br); }
   if (reitIs("hamster") && S.hamDay !== dayOf(S.clock) && S.stepsToday >= 750) { S.hamDay = dayOf(S.clock); const hf = walkFind(); log("Laufrad: Krümel bringt einen Extra-Fund: " + hf[1] + ".", "x"); }
   const due = Math.min(WALK_MAX, Math.floor(S.stepsToday / WALK_STEP));
@@ -9048,7 +9564,7 @@ function holdBubble() { bubble.until = Math.max(bubble.until, performance.now() 
 // Abenteuer und Dungeons (30.10., 31.10. auf 10 s verkuerzt): 10 echte Sekunden laufen, dann die naechste Begegnung, unabhaengig vom Spieltempo.
 // Ein offenes Menue (Rucksack, Markt, Erfolge …) haelt die Strecke an, damit keine Begegnung hineinplatzt.
 const WALK_MS = 10000;
-const MENU_MODES = ["menu", "kiinfo", "bag", "chest", "bagact", "gear", "gpick", "bilanz", "kammer", "kset", "saetze", "market", "dorf", "lager", "bau", "dungeons", "forage", "cook", "travel", "ach", "room", "hall", "dex", "stall", "cards", "gx", "formen", "sterne", "kiask"];
+const MENU_MODES = ["menu", "kiinfo", "bag", "chest", "bagact", "gear", "gpick", "bilanz", "kammer", "kset", "saetze", "market", "dorf", "lager", "bau", "dungeons", "forage", "cook", "travel", "ach", "room", "hall", "dex", "stall", "cards", "gx", "formen", "sterne", "kiask", "reitwahl", "epilog"];
 let walkLast = Date.now();
 function walkTick() {
   const now = Date.now(), dt = Math.min(now - walkLast, 5000), a = S.adv; walkLast = now;
@@ -9293,6 +9809,7 @@ function cookAction() {
   const e = cookEntries()[UI.ckSel];
   if (e.k === "back") { UI.mode = "lager"; return; }
   if (e.why) { say(e.why + "."); return; }
+  psnStil(KI.PS.SAMMELN);
   ingS().z[BIOM] = zHave() - e.cost[0]; ingS().r[BIOM] = rHave() - e.cost[1]; S.rations -= e.cost[2] || 0;
   const eat = (h, m, nm) => { const h0 = S.need[0]; S.need[0] = Math.min(100, S.need[0] + h); S.need[2] = Math.min(100, S.need[2] + m); S.bless = true; act("eat", 1800); showNeed(0, h0); log("Kochstelle: " + nm + ". Proviant +" + h + ", Moral +" + m + ", Segen für das nächste Abenteuer.", "x"); };
   if (e.k === "potion") { const n = campLv("labor") >= 3 ? 2 : 1; S.potions += n; act("interact", 1500); say("Ein frischer Trank, noch warm."); log("Labor: " + (n > 1 ? "2 Heiltränke" : "Heiltrank") + " gebraut (2 " + ZI + ").", "x"); }
@@ -9365,6 +9882,30 @@ function questEncNext(a) {
   else if (t === "ereignis" || t === "dungeon") { if (a.trip) tripEvent(); else randomEvent(); holdBubble(); later(); }
   else { say("Eine ruhige Strecke."); later(); }
   updateSheet();
+}
+// Reittier-Abfrage (30.12., Sebastian): Vor jeder Quest und jeder Reise ohne Kutsche fragt das Spiel, mit welchem Reittier es losgeht
+// (Quest zusaetzlich "Zu Fuss"). Das Tier bleibt danach als Vorauswahl gesattelt (S.beg.reit, S.beg.last).
+const reitAskEntries = () => [...reitOwned(), ...(UI.rwFuss ? ["fuss"] : []), "zurueck"];
+function reitAsk(fn, opt) {
+  if (!reitOwned().length || UI.combat) { fn(); return; }
+  UI.rwFn = fn; UI.rwFuss = !(opt && opt.reise); UI.rwBack = UI.mode === "reitwahl" ? "home" : UI.mode;
+  const ow = reitOwned(), i = ow.indexOf(S.beg.reit && reitHas(S.beg.reit) ? S.beg.reit : S.beg.last);
+  UI.rwSel = Math.max(0, i); UI.mode = "reitwahl";
+}
+function reitAskGo() {
+  const E = reitAskEntries(), e = E[Math.min(UI.rwSel || 0, E.length - 1)], fn = UI.rwFn;
+  UI.rwFn = null;
+  if (e === "zurueck") { UI.mode = UI.rwBack || "home"; return; }
+  if (e === "fuss") { if (S.beg.reit) S.beg.last = S.beg.reit; S.beg.reit = ""; log(N + " geht zu Fuß.", "x"); }
+  else { S.beg.reit = e; S.beg.last = e; log(N + " sattelt " + MOUNT_NAMES[e] + ".", "x"); }
+  begKey = ""; UI.mode = UI.rwBack === "forage" || UI.rwBack === "travel" ? "home" : (UI.rwBack || "home");
+  if (fn) fn();
+  updateSheet(); save();
+}
+function forageGo(k) {
+  const blk = forageBlock(), nachtOk = /^Zu dunkel/.test(blk) && reitOwned().some(i => i === "fledermaus" || i === "nachtmaehre");
+  if (blk && !nachtOk) { say(blk + "."); return; }
+  reitAsk(() => startForage(k));
 }
 function startForage(k) {
   const f = FORAGE[k], blk = forageBlock();
@@ -9558,7 +10099,7 @@ function travelBlock(b, fast) {
   if (S.adv) return "Erst die Quest beenden";
   if (isTrance()) return "Erst " + RUHE;
   if (fast) return S.gold < fastPrice(b) ? "Zu wenig Gold für die Kutsche (" + fastPrice(b) + ")" : "";
-  if (!(reitOn() || sparkyMount())) return "Zum Reisen braucht es ein Reittier (Stall), oder die Kutsche";
+  if (!(reitOn() || reitOwned().length || sparkyMount())) return "Zum Reisen braucht es ein Reittier (Stall), oder die Kutsche";
   if (S.need[1] < travelCost(b) + 5) return "Zu müde für die Reise";
   return "";
 }
@@ -9691,6 +10232,7 @@ function dungeonRoom() {
   newEncounter();
   const a = S.adv, T = DG_THEMES[a.th], t = a.rooms[a.done];
   if (a.leg) { const L = LEGENDS.find(x => x.k === a.leg); say(L.intro, 5000); log("Legendärer Boss: " + L.n + " (" + L.info + ").", "x"); startCombat(legFor(L)); return; }
+  if (a.epi) { const m = epiMonster(); say(EPI.intro, 5000); log("Epilog: " + m.n + " (Kampf nur bis 25 % TP).", "x"); startCombat(m); return; }
   if (t === "boss") {
     const B = bossOf(a);
     say(B.intro); log("Boss: " + B.n + " (" + B.info + ").", "x"); startCombat(bossFor(B, a.lvl));
@@ -9724,7 +10266,66 @@ function dungeonRoom() {
   }
 }
 // Boss besiegt: Schatzkammer, Bonus-EP, der Dungeon ist ausgeraeumt
+// ---------- Epilog: Ablauf (31.12.) ----------
+const epEntries = () => { const E = epiS(); return [...(E.end ? [] : E.e < 2 ? [{ k: "go" }] : EPI.wahl.map((w, i) => ({ k: "wahl", i }))), { k: "back" }]; };
+function epiBlock() {
+  if (!epiOn()) return "Der Epilog beginnt mit Level 20";
+  if (S.ko) return N + " kann nicht";
+  if (S.adv) return "Erst die Unternehmung beenden";
+  if (S.rest) return "Ich raste noch, " + restTxt() + " h";
+  if (S.exh >= 5) return "Ich bin zu erschöpft";
+  if (isTrance()) return FIGUREN[CID].schlaf ? "Erst schlafen" : "Erst die Trance";
+  if (BIOM !== HOME) return "Der Epilog spielt in " + BIOM_NAME[HOME];
+  if (EPI.nacht && !isNight()) return "Nur nachts";
+  if (S.need[1] < advEn()) return "Zu müde (Energie " + advEn() + ")";
+  return "";
+}
+function epiGo() {
+  const E = epiS(); if (E.end) { say("Der Epilog ist schon erzählt."); return; }
+  const why = epiBlock(); if (why) { UI.mode = "home"; say(why + "."); return; }
+  S.need[1] -= advEn();
+  if (E.e === 0) {
+    const s1 = EPI.s1, t = rnd(20) + mod(S.stats[s1.stat || "INT"]) + prof(), ok = t >= s1.sg;
+    E.hp = ok ? .85 : 1; E.e = 1; S.need[2] = Math.min(100, S.need[2] + (ok ? 8 : 3));
+    log("Epilog, " + EPI.et[0].n + ": " + t + " gegen SG " + s1.sg + (ok ? ", gelungen. " : ", knapp daneben. ") + (ok ? s1.ok : s1.no), "x");
+    say(ok ? s1.okSay : s1.noSay, 5000); act("cheer", 1500);
+    UI.mode = "home";
+  } else if (EPI.e2typ === "wurf") {
+    let n = 0; const ts = [];
+    for (let i = 0; i < 3; i++) { const t = rnd(20) + mod(S.stats[EPI.e2stat]) + prof(); ts.push(t); if (t >= EPI.e2sg) n++; }
+    const ok = n >= 2; E.e = 2; S.gold += EPI.honor; S.need[2] = Math.min(100, S.need[2] + (ok ? 12 : 5));
+    log("Epilog, " + EPI.et[1].n + ": " + ts.join(", ") + " gegen SG " + EPI.e2sg + " (" + n + "/3). " + (ok ? EPI.e2ok : EPI.e2no) + " +" + EPI.honor + " Gold.", "x"); log(EPI.e2log, "x");
+    say(EPI.e2say, 5000); act("cheer", 1500); UI.mode = "home";
+  } else {
+    S.adv = { total: 1, done: 0, next: Date.now() + WALK_MS, chest: null, bless: !!S.bless, dg: -3, dgn: EPI.room, th: 0, lvl: 20, rooms: ["boss"], epi: 1 };
+    S.bless = false; UI.mode = "adventure";
+    say(EPI.go2); log("Epilog, " + EPI.et[1].n + " (Energie -" + advEn() + ").", "x");
+  }
+  save(); updateSheet();
+}
+function epiMonster() {
+  const B = EPI.bossB ? Object.assign({}, EPI.bossB) : Object.assign({}, ALL_BOSSES.find(b => b.k === EPI.boss), { n: EPI.bossN, hpF: .8 }), m = bossFor(B, 20), E = epiS();
+  m.max = m.hp; m.hp = Math.round(m.max * (E.hp || 1)); m.epi = 1; m.xp = 0;
+  return m;
+}
+const epiStop = m => !!m.epi && m.hp > 0 && m.hp <= m.max * .25;   // Fotopause: kein Kampf zu Tode
+function epiPause(c, m) {
+  const E = epiS(); c.ask = false; c.line = EPI.et[1].n + "!";
+  E.e = 2; E.hp = 1; S.gold += EPI.honor; S.need[2] = Math.min(100, S.need[2] + 8);
+  log(m.n + ": " + EPI.stopTxt.replace("{hp}", m.hp + "/" + m.max) + ". +" + EPI.honor + " Gold, Moral +8.", "x"); log(EPI.pause, "x");
+  setTimeout(() => { UI.combat = null; act("cheer", 1500); say(EPI.pauseSay, 5000); finishEncounter(); updateSheet(); save(); }, 700);
+}
+function epiPick(i) {
+  const E = epiS(), w = EPI.wahl[i], why = epiBlock(); if (!w || E.end) return;
+  if (why) { UI.mode = "home"; say(why + "."); return; }
+  S.need[1] -= advEn();
+  E.e = 3; E.end = w.id; E.t = S.clock; S.gold += 250; S.need[2] = Math.min(100, S.need[2] + 25);
+  log("Epilog, " + EPI.et[2].n + ": " + w.txt, "x");
+  log("Titel: " + w.titel + ". Andenken: " + w.andenken + " (Moral +1 je Sieg, " + w.bonus + "). +250 Gold, Moral +25. Der Epilog ist erzählt, " + N + " spielt weiter.", "x");
+  say(w.sag, 6000); act("cheer", 2000); checkAch(); UI.mode = "home"; save(); updateSheet();
+}
 function dungeonCleared(a) {
+  if (a.epi) return;   // Epilog: Belohnung in epiPause/epiPick
   if (a.leg) { packAdd("Legenden-Dungeon", 1); const g = 200 + rnd(200); S.gold += g; S.need[2] = Math.min(100, S.need[2] + 20); log(a.dgn + " verlassen. Schatz: " + g + " Gold.", "x"); return; }
   if (a.echo) { const g = Math.round((10 + rnd(20)) / 4); S.gold += g; log("Rückblick beendet: " + g + " Gold.", "x"); return; }
   const t = tierOf(a.lvl), gold = Math.round((10 + rnd(20)) * TIER_COST[t - 1] * (1 + tFx("gold") / 100));
@@ -9742,8 +10343,9 @@ function finishEncounter() {
   if (a.done >= a.total) {
     if (isNight()) S.ach.nacht = (S.ach.nacht || 0) + 1;
     S.adv = null; UI.mode = "home";
-    S.need[2] = Math.min(100, S.need[2] + 12);
-    if (a.dg) { dungeonCleared(a); say("Der Dungeon ist unser! Ab nach Hause."); }
+    S.need[2] = Math.min(100, S.need[2] + 12 + (epiA("melvinus:weitergeben") ? 3 : 0));
+    if (a.epi) log(EPI.e2log, "x");
+    else if (a.dg) { dungeonCleared(a); say("Der Dungeon ist unser! Ab nach Hause."); }
     else { say("Zurück! Was für eine Reise."); log("Abenteuer abgeschlossen.", "x"); }
     checkLevel();
   }
@@ -9961,7 +10563,7 @@ function equip(it, sl) {
 }
 // good = Boss oder Truhe, m = besiegtes Monster (fuer seine Beutetabelle)
 function gainLoot(good, m, extra) {
-  const t = tier(), bonus = (extra || 0) + t - 1 + (good ? 2 : 0) + (S.adv && S.adv.bless ? 2 : 0) + (S.adv && S.adv.dg ? 1 : 0) + tFx("glueck") + (S.walkLuck ? 1 : 0);
+  const t = tier(), bonus = (extra || 0) + t - 1 + (good ? 2 : 0) + (S.adv && S.adv.bless ? 2 : 0) + (S.adv && S.adv.dg ? 1 : 0) + tFx("glueck") + (S.walkLuck ? 1 : 0) + (epiA("helena:eule") && isNight() && epiOnce("eule") ? 1 : 0);
   if (S.walkLuck) { S.walkLuck = 0; log("Fund-Hinweis genutzt: Beuteglück +1.", "x"); }
   const rr = rollRarity(bonus);
   // Monstertabelle, wenn dort etwas genau dieser Seltenheit liegt (60 %), sonst der allgemeine Pool der Stufe
@@ -10390,7 +10992,7 @@ function magWin(m) {
   const k = dexKey(m), b = MAG_BART.has(k), f = MAG_FLUEGEL.has(k); if (!b && !f) return;
   const main = MAG_MAIN === "b" ? b : f;
   if (main && S.mag.n) { const mo = Math.min(5, S.mag.n); S.need[2] = Math.min(100, S.need[2] + mo); }
-  if (!m.bk && Math.random() >= (b && f ? .45 : main ? .35 : .1)) return;
+  if (!m.bk && Math.random() >= (b && f ? .45 : main ? .35 : .1) + ((b && epiA("thora:bart")) || (f && epiA("thora:fluegel")) ? .1 : 0)) return;
   S.mag.p++;
   log("Only Wings (und Bärte): Seite " + S.mag.p + "/10 (" + magTxt(k) + ", " + m.n + ").", "x");
   if (S.mag.p >= 10) {
@@ -11899,6 +12501,7 @@ const ACH = [
   { id: ZT ? "troph_kronen_zt" : "troph_kronen", n: "Zwei Kronen", d: ZT ? "Die Zerfressene Krone und die Krone der Alten Könige erbeutet." : "Die Krone der Spinnenkönigin und die Häuptlingskrone erbeutet.", hint: "Zwei Bosse tragen Kronen.",
     ok: () => ZT ? S.ach.troph["Zerfressene Krone"] && S.ach.troph["Krone der Alten Könige"] : S.ach.troph["Krone der Spinnenkönigin"] && S.ach.troph["Häuptlingskrone"] },
   ...(LEG_OF[BIOM] ? [{ id: "leg_boss", n: ACH_LEG[BIOM][0], d: () => { const f = S.leg[LEG_OF[BIOM].k]; return (f ? LEG_OF[BIOM].n + " erstmals bezwungen mit Level " + f.lv + "." : ACH_LEG[BIOM][1]) + " Relikt: " + LEG_OF[BIOM].trophy + "."; }, hint: "Am Siegelplatz im Trophäenraum: alle sechs Trophäen, voller Monsterdex, Level 20.", ok: () => !!S.leg[LEG_OF[BIOM].k] }] : []),
+  ...(EPI ? [{ id: "epilog", n: "Der letzte Vorhang", d: "Den Epilog der Figur zu Ende erzählt.", hint: "Ab Level 20 im Menü Charakter: Epilog.", ok: () => !!(S.epi && S.epi.end) }] : []),
   { id: "boss_legendaer", n: "Königsbeute", d: "Ein legendäres Stück aus der Beute eines Bosses gefunden.", hint: "Bosse hüten legendäre Schätze. Nur eine natürliche 20 bringt sie ans Licht.", ok: () => S.ach.bossLeg > 0 },
   { id: "boss_ausruestung", n: "Gekleidet wie ein Boss", d: "Drei Stücke Boss-Beute gleichzeitig angelegt.", hint: "Trage drei Stücke Boss-Beute auf einmal.", prog: () => [bossGearWorn(), 3] },
   { id: "lehrmeister", n: "Lehrmeister", d: "Einen Schüler als Mentor bis Level 20 begleitet.", hint: "Werde Mentor eines Charakters und führe ihn auf Level 20.", ok: () => lehrlingFertig() },
@@ -11957,6 +12560,7 @@ function startCombat(m) {
   if (petIs("archivar") && !S.dex[dexKey(m)]) log("Der Archivar flüstert: " + m.n + " fehlt noch im Dex.", "x");
   log("Kampf: " + (m.boss ? "Boss " : "") + m.n + " (HG " + (m.cr < 1 ? "1/" + Math.round(1 / m.cr) : m.cr) + ", " + m.hp + " TP, RK " + m.ac + ").");
   const c = UI.combat;
+  if (epiA("melvinus:behalten") && epiOnce("stimm")) { S.insp = true; log("Silberne Stimmgabel: Vorteil auf den ersten Angriff.", "x"); }
   // Irrlichtmoor: Nebel (20 % je Kampf) verschluckt den ersten Treffer des Gegners
   if (IM && Math.random() < .2) { c.fog = true; log("Nebel: " + m.n + " ist kaum zu sehen, der erste Angriff wird danebengehen.", "x"); }
   // Feywild: Disco macht einen Feenschritt hinter den Gegner (Vorteil auf den ersten Angriff)
@@ -12109,7 +12713,7 @@ function combatStep() {
       // Lebensentzug (Grabritter): heilt sich um den halben Schaden
       if (total && hasSp(m, "entzug")) { const h = Math.min(m.max - m.hp, Math.floor(total / 2)); if (h > 0) { m.hp += h; c.line += ", entzieht " + h; } }
       if (S.hp <= 0 && !relentless(c)) return loseCombat();
-      if (m.hp <= 0) return winCombat();
+      if (m.hp <= 0 || epiStop(m)) return winCombat();
     }
     if (pre) c.line = pre + c.line;
     c.reck = 0;
@@ -12264,7 +12868,7 @@ function endPlayerTurn(c, held) {
     if (KL.rundenEnde) KL.rundenEnde(c, m, now);
   }
   c.web = 0; if (c.slow) c.slow--; if (c.dark) c.dark--; if (c.pois) c.pois--; if (c.fae > 0) c.fae--;
-  if (m.hp <= 0) return winCombat();
+  if (m.hp <= 0 || epiStop(m)) return winCombat();
   c.turn++;
   c.timer = setTimeout(combatStep, 1100);
   updateSheet();
@@ -12274,7 +12878,7 @@ function eldritchBlast(c, now) {
   let tot = 0, hits = 0;
   for (let i = 0; i < beams; i++) {
     const d = attackRoll(c.web || c.dark || c.pois), crit = d >= (c.cursed ? 19 : 20);
-    if (crit || d + prof() + mod(S.stats.CHA) + blessB() >= m.ac) { hits++; tot += discoHit(roll(crit ? "2d10" : "1d10") + (IS_E && level() >= 2 ? Math.max(0, mod(S.stats.CHA)) : 0), crit, c); }
+    if (crit || d + prof() + mod(S.stats.CHA) + blessB() >= m.ac) { hits++; tot += discoHit(roll(crit ? "2d10" : "1d10") + (IS_E && level() >= 2 ? Math.max(0, mod(S.stats.CHA)) : 0) + (epiA("elzora:erfuellen") || epiA("elzora:brechen") ? 1 : 0), crit, c); }
   }
   if (IS_E) UI.magic = now + 720; else UI.spell = now + 600;
   c.line = "Schauerstrahl: " + hits + "/" + beams + " Treffer" + (tot ? ", " + tot + " Schaden" : "");
@@ -12921,15 +13525,17 @@ function useSmiteSlot() {
 }
 function winCombat() {
   const c = UI.combat, m = c.m;
+  if (m.epi) return epiPause(c, m);   // Epilog-Gegner: Fotopause statt Sieg, kein Dex, keine Beute
   c.endAt = performance.now() + 600;
   if (c.wrath) S.wrath++;   // nicht ausgeloester Zorn des Sturms verfaellt nicht
   if (c.rebuke) S.pact++;   // nicht ausgeloester Hoellischer Tadel gibt den Pakt-Platz zurueck
   const gold = Math.round((rnd(6) * Math.max(1, Math.round(m.cr * 6)) + 1) * (FW && fwSeason() === "herbst" ? 1.5 : 1) * (1 + tFx("gold") / 100) * (petIs("klaus") ? 1.15 : petIs("taubenei") ? 1.1 : (petIs("doppli") || petIs("brabbel") || petIs("faedchen")) ? 1.05 : 1) * (KM ? 1.1 : 1) * (RU ? 1.1 : 1));   // Heimatbonus Ring der Unterstadt: Beutegold +10 %
   const ec = !!(S.adv && S.adv.echo);   // Rueckblick: keine EP, Gold nur ein Viertel, keine Beute
-  const mxp = ec ? 0 : Math.round(m.xp * (1 + (tFx("ep") + (AB ? 5 : 0)) / 100));   // Heimatbonus Akademie: EP +5 %
+  const mxp = ec ? 0 : Math.round(m.xp * (1 + (tFx("ep") + (AB ? 5 : 0) + (epiA("helena:himmel") && isNight() ? 5 : 0)) / 100));   // Heimatbonus Akademie: EP +5 %
   S.xp += mxp; S.gold += ec ? Math.ceil(gold / 4) : gold;
   if (IS_AUR && S.au.fol && !ec) { const g = Math.min(S.au.fol, 15); S.gold += g; log("Zehnt der Anhänger: +" + g + " Gold.", "x"); }
-  S.need[2] = Math.min(100, S.need[2] + 4);
+  S.need[2] = Math.min(100, S.need[2] + 4 + epiMoral());
+  if (epiA("brannoc:fruehling") && epiOnce("schnee")) { S.need[2] = Math.min(100, S.need[2] + 5); log("Schneeglöckchen: erster Sieg des Tages, Moral +5.", "x"); }
   if (c.cursed) { const h = S.cls.w + mod(S.stats.CHA); S.hp = Math.min(S.hpMax, S.hp + h); log("Fluch erfüllt: +" + h + " TP."); }
   if (m.boss) begSay("boss", true);
   log(m.n + " besiegt: +" + mxp + " EP, +" + (ec ? Math.ceil(gold / 4) : gold) + " Gold.", "x");
@@ -12997,6 +13603,7 @@ function silberschnur() {
 }
 function flee() {
   const c = UI.combat; if (!c) return;
+  psnStil(KI.PS.FLUCHT);
   clearTimeout(c.timer);
   const r = (IS_BR ? Math.max(rnd(20), rnd(20)) : rnd(20)) + mod(S.stats.DEX) + (IS_BR ? Math.min(3, Math.floor(S.mag.n / 2)) : 0);   // Brannoc fliegt davon (Feenflug, Vorteil)
   if (r >= (reitIs("hirsch") || reitIs("riesenhase") ? 8 : 10) - (reitIs("riesenspinne") ? 2 : 0) - (reitIs("steinbock") || reitIs("seeloewe") || reitIs("riesentaube") || reitIs("mondhirsch") || reitIs("zauberbesen") ? 1 : 0) - (petIs("federchen") || petIs("donnervogel") ? 2 : 0) - (petIs("gaemse") || petIs("nebelchen") || petIs("bimmel") || petIs("bovi") || petIs("schlot") || petIs("boee") || petIs("tuepfel") || (petIs("floeckchen") && (WH || DS)) ? 1 : 0)) { const dg = S.adv && S.adv.dg, fg = S.adv && S.adv.forage, tr = S.adv && S.adv.trip ? S.adv : null; UI.combat = null; S.adv = tr; UI.mode = "home"; S.need[2] = Math.max(0, S.need[2] - 8); log("Flucht gelungen (" + r + "). " + (dg ? "Raus aus dem Dungeon, er wartet noch." : fg ? "Ohne Beute nach Hause." : "Abenteuer abgebrochen.")); say("Rückzug! Ein andermal."); if (tr) tripArrive(tr); }
@@ -13196,6 +13803,7 @@ function onTap() {
   if (UI.mode === "forage") { UI.fgSel = (UI.fgSel + 1) % forageEntries().length; return; }
   if (UI.mode === "cook") { UI.ckSel = (UI.ckSel + 1) % cookEntries().length; return; }
   if (UI.mode === "travel") { UI.tvSel = (UI.tvSel + 1) % travelEntries().length; return; }
+  if (UI.mode === "reitwahl") { UI.rwSel = ((UI.rwSel || 0) + 1) % reitAskEntries().length; return; }
   if (UI.mode === "ach") { UI.achSel = (UI.achSel + 1) % ACH.length; return; }
   if (UI.mode === "kiask") { UI.kiSel = ((UI.kiSel || 0) + 1) % psnAskEntries().length; return; }
   if (UI.mode === "kiinfo") { UI.mode = "menu"; return; }
@@ -13317,6 +13925,7 @@ function onHold() {
     else if (item === "Pet" || item === "Mentor" || item === "Begleiter" || item === "Nest") { UI.mode = "gx"; UI.gk = item === "Mentor" ? "men" : item === "Begleiter" ? "beg" : item === "Pet" ? "pet" : "egg"; UI.gSel = 0; UI.gView = 0; UI.gBtn = 0; }
     else if (item === "Reittier") { UI.mode = "stall"; UI.stSel = 0; UI.stView = 0; UI.stBtn = 0; }
     else if (item === "Charakterbogen") { const sh = document.querySelector('[aria-label="Charakterbogen"]'); if (sh && sh.scrollIntoView) sh.scrollIntoView({ behavior: "smooth", block: "start" }); say("Der Charakterbogen steht neben dem Gerät."); }
+    else if (item === "Epilog") { UI.mode = "epilog"; UI.re = 0; }
     else if (item === "Tierform") { formState(); UI.mode = "formen"; UI.rf = Math.max(0, formListe().indexOf(S.form) + (S.wf ? 1 : 0)); }
     else if (item === "Sternengestalt") { wfPruefen(); UI.mode = "sterne"; UI.rg = Math.max(0, Object.keys(SGN).indexOf(sgKey()) + (sgOn() ? 1 : 0)); }
     else if (item === "Wechseln") { UI.mode = "hall"; UI.hallSal = "wechsel"; UI.hallSel = 0; UI.wechselArm = ""; UI.wechselFrom = 1; }
@@ -13331,6 +13940,7 @@ function onHold() {
     else if (item === "Zurück") UI.page = "top";
     updateSheet(); return;
   }
+  if (UI.mode === "reitwahl") return reitAskGo();
   if (UI.mode === "kiask") return psnAskAction();
   if (UI.mode === "kiinfo") { UI.mode = "menu"; return; }
   if (UI.mode === "dungeons") {
@@ -13384,7 +13994,7 @@ function onHold() {
     const e = travelEntries()[UI.tvSel];
     if (e === "Zurück") UI.mode = "home"; else if (e === "Kutsche") { UI.tvFast = !UI.tvFast; say(UI.tvFast ? "Kutsche: sofort ans Ziel, gegen Gold." : "Zu Fuß bzw. zu Reittier."); }
     else if (e === "Reise abbrechen") tripCancel();
-    else if (travelBlock(e, UI.tvFast)) say(travelBlock(e, UI.tvFast) + "."); else if (UI.tvFast) fastTravel(e); else travel(e);
+    else if (travelBlock(e, UI.tvFast)) say(travelBlock(e, UI.tvFast) + "."); else if (UI.tvFast) fastTravel(e); else reitAsk(() => travel(e), { reise: true });
     updateSheet(); save(); return;
   }
   if (UI.mode === "cook") return cookAction();
@@ -13392,7 +14002,7 @@ function onHold() {
     const e = forageEntries()[UI.fgSel];
     if (e === "Zurück") UI.mode = "home";
     else if (e === "Anderswo") { UI.mode = "travel"; UI.tvSel = Math.max(0, travelEntries().indexOf(rareElsewhere()[0])); }
-    else startForage(e);
+    else forageGo(e);
     updateSheet(); save(); return;
   }
   UI.mode = "menu"; UI.menu = 0; UI.page = "top";
@@ -13611,6 +14221,7 @@ function updateSheet() {
   let r = "";
   if (FIGUREN[CID].zpAnzeige) r += chip("Zauberplätze", S.slots.length ? S.slots.map((n, i) => n + "×G" + (i + 1)).join(" ") : "–", S.slots.some(n => n > 0));
   if (KL.chips) r = KL.chips(r, L, pi);
+  if (epiW()) r += chip("Titel", epiW().titel, true) + chip("Andenken", epiW().andenken, true);
   if (marlaOn()) r += chip("Maya (Plüschschild)", UI.combat && UI.combat.plushUsed ? "benutzt" : "dabei", true);
   if (moritzOn()) r += chip("Ritzi (Werkzeug)", UI.combat && UI.combat.toolUsed ? "benutzt" : "dabei", true);
   if (henB() && !compOn()) r += chip("Henne Helene", "dabei", true);
@@ -15520,9 +16131,11 @@ const BD = (() => {
   // Uebernahme: Bloecke werden nur gesichert und als "ausstehend" gemerkt (buddymon-bx2-pending), die Seite laedt neu; beim Laden der jeweiligen Figur wendet bx2Pending() den Block an
   // (so laufen Aufstieg, Zauberplaetze und Stufe mit den Funktionen der Figur). Zuerst k0, kon, kart (Konto), dann der Block der Figur, bei der gespielten Figur auch a64.
   const BX2D = {"lay":"ba5e2c90","items":["Elfenschwert","Schuppenpanzer","Holzschild","Emblem der Smaragd-Enklave","Bluttrinker","Heiltrank","Rationen (2)","Langschwert +1","Schild der Eiche +1","Kettenhemd","Amulett des Hains","Ring des Schutzes","Halbplatte","Flammenzunge","Langschwert +2","Amulett des Paktes +1","Plattenpanzer","Schild der Eiche +2","Amulett des Paktes +2","Ring der Feenzeit","Plattenpanzer +2","Schild der Eiche +3","Heiliger Rächer","Amulett des Paktes +3","Umhang des Schutzes","Herbstblattumhang","Mantel der Alten","Rattenschwanz","Goblin-Beutel","Wolfsfell","Knochenstaub","Orkhauer","Glitzerstein","Spinnengift","Ogerzahn","Eulenbärfeder","Riesenstein","Wyverngift","Drachenschuppe","Trollblut","Koboldring des Glücks","Wolfszahn-Amulett","Grabschild","Orkische Großaxt","Morgenstern des Grottenschrats","Spinnenseide-Umhang","Amulett der Grabeswacht","Wyvernschuppen-Schild","Ring der Regeneration","Drachenschuppenpanzer","Drachenzahn-Klinge","Harzklumpen","Keilerhauer","Ettercap-Seide","Wurzelknoten","Rindenpanzer","Fledermausflügel","Violette Sporen","Grickschnabel","Basiliskenauge","Steinblick-Amulett","Schattenessenz","Ektoplasma","Mumienbinden","Goldskarabäus","Skarabäus des Schutzes","Schattenkristall","Klinge des Zwielichts","Rostige Klinge","Hobgoblin-Banner","Verbeulte Platten","Medusenhaar","Spiegelschild","Krone der Spinnenkönigin","Ring der Netzläuferin","Giftzahn-Klinge","Seidenmantel der Königin","Stachel der Spinnenkönigin","Häuptlingskrone","Knochenkette des Häuptlings","Ring der Trollhaut","Trollfell-Umhang","Herz des Trollkönigs","Siegel des Grabritters","Schild des Grabritters","Seelentrinker","Rüstung des Grabritters","Klinge der Verlorenen Ritter","Splitter des Phylakteriums","Robe der Nacht","Ring des freien Willens","Amulett des Lichs","Mantel des Gruftkönigs","Gargoyle-Horn","Steinkrallen-Ring","Steinhaut-Amulett","Schwingenumhang des Wächters","Herz des Wächters","Golemherz","Runenschild","Runenplatte","Ring der Steinhaut","Runenklinge der Erbauer","Umhang der Enklave","Rosenschwert","Dornenring","Rosenpanzer","Umhang der Sommerblüten","Dornenklinge","Geweih des Erlkönigs","Jagdhorn des Erlkönigs","Mantel der Wilden Jagd","Hirschlederpanzer","Speer der Wilden Jagd","Eiskrone","Frostsplitter-Ring","Eisschild","Winterhofmantel","Frostklinge der Königin","Herz des Treants","Rindenpanzer des Alten","Ring der Wurzeln","Blattmantel","Treantstab","Teetasse der Vettel","Hexenfinger-Ring","Hexenhut-Amulett","Mantel aus Rabenfedern","Hexenstab","Kessel des Zirkels","Zirkelamulett","Robe der drei Schwestern","Ring des Zirkels","Kesselschild","Verbogene Sturmglocke","Blitzstein-Ring","Sturmpriester-Kette","Pelzmantel der Gipfel","Sturmhammer des Tempels","Bronzeschuppe des Sturms","Schuppenschild","","Ring des Blitzes","Herz des Bronzedrachen","Jarl-Armreif","Eiszahn-Ring","Riesenfell-Mantel","Frostriesen-Brünne","Jarl-Axt","Wolkenkrone","Ring der Wolken","Mantel der Gewitterwolke","Donnerstiefel-Amulett","Blitzspeer der Königin","Rokh-Feder","Federring","Horstamulett","Daunenmantel","Schwingen des Rokh","Donnerfeder","Gewitterring","Federpanzer","Donnerschild","Donnerhammer des Vogels","Silbersäbel der Kriegsherrin","Githyanki-Silberring","Githyanki-Plattenpanzer","Mantel der Astralreiter","Silberschwert der Kriegsherrin","Sattel der Reiterin","Reiterhandschuh-Ring","Drachenleder-Panzer","Glutschild","Drachenlanze","Gedankensplitter","Splitterring","Stirnreif der Stille","Mantel aus Nebel","Gedankenschneide","Götterzahn","Ring des Gottkörpers","Astralpanzer","Mantel der Götterhaut","Götterhammer","Linse der Sternwarte","Sternenstaub-Ring","Sternkarten-Amulett","Robe der Sternkundigen","Stab der Sternenhüter","Sternensplitter","Funkelring","Mantel des Fallenden Sterns","Kern-Amulett","Herz des Sterns","Kampfstab","Lederrüstung","Mantel der Eremitin","Sternenkarte","Eichenhauch-Anhänger","Mondblütenkrone","Donnerruf","Sternsplitter-Panzer","Klinge der Eichenwacht","Rindenharnisch der Eichenwacht","Laubmantel der Eichenwacht","Siegelring der Eichenwacht","Mondsilber-Rapier","Blütenharnisch der Feenhöfe","Zwielichtmantel","Feenring der Dämmerung","Gipfelpanzer","Blitzschild der Donnerspitzen","Gewitterumhang","Sturmring","Sternenklinge","Sternkartenschild","Kometen-Amulett","Sternenstaubring","Rapier","Magische Dolche","Laute (Zauberfokus)","Ockerfarbener Umhang","Dunkler Kapuzenumhang","Kapitänspatent","Seemannsring","Kapitänsrock","Mantel des Ertrunkenen","Geisterrapier","Krakenauge","Saugnapf-Ring","Krakenhaut-Umhang","Krakenschuppen-Weste","Krakenzahn-Rapier","Goldener Schlüsselbund","Schmugglerring","Rauchmantel","Schwarzmarkt-Weste","Silberrapier der Königin","Korallenkrone","Muschelring","Haischuppen-Panzer","Dreizack-Amulett","Goldener Dreizack","Sturmlaterne","Blitzring","Nebelumhang","Hexenhaar-Amulett","Sturmrapier","Steuerrad der Gezeiten","Gezeitenring","Wellenumhang","Korallenpanzer","Dreizack der Gezeiten","Rapier +1","Rapier +2","","Sternenstab +1","Sternenstab +2","Dachläufer-Dolch +1","Dachläufer-Dolch +2","Jägerhorn","Runengeweih","Sternenseide","Gesprungenes Astrolabium","Wurzelherz-Samen","Herz des Düsterwalds","Kupferziegel-Krone","Brandeisen","Silberglas-Spiegel","Spiegel-Dolch","Glockenklöppel","Zylinder des Betrügers","Sternenstab der Klause","Eulenfedermantel","Nachtumhang der Klause","Eulenfeder-Talisman","Kupferdolch der Dachläufer","Dachläufer-Wams","Kaminfegermantel","Wetterhahn-Anhänger","Stern der Klause","Gildensiegel von Kupfermark","Entermesser des Kapitäns","Kapitänsweste","Seemannsmantel der Bucht","Möwenfeder-Talisman","Kompassring des Kapitäns","Ahornblatt","Mönchsstab +1","Ginkgoblatt","Rabenfeder","Windglöckchen","Mönchsstab +2","Gebetsstreifen","Laternenpapier","Ring des Bronzewächters","Abakus des Stufenzählers","Schriftrolle mit rotem Siegel","Tintensiegel des Abts","Federkrone des Windfürsten","Ginkgo-Drachenschuppe","Moorpriester-Haube","Krone des Versunkenen Königs","Gehstock der Mutter Torf","Kelle des Hexenkessels","Hydrazahn","Laterne des Großen Schlunds","Windfächer der Laubmönche","Mönchstunika mit Blattsaum","Schärpe der Windglocken","Ginkgo-Anhänger","Windglocke des Klosters","Irrlichtstab","Moorgänger-Kutte","Torfmantel","Stegläufer-Ring","Moorlaterne","Lederrüstung +1","Schattenleder +2","Elfenhemd","Wanderkutte","Schutzgewand","Sternenrobe","Kriegshammer +1","Kriegshammer +2","Donnerhammer","Zwergischer Werfer","Streitaxt +1","Streitaxt +2","Gassenklinge +1","Gassenklinge +2","Siegelkolben +1","Siegelkolben +2","Hellreiterlanze +1","Hellreiterlanze +2","Teufelsklinge +1","Teufelsklinge +2","Gnollklinge +1","Gnollklinge +2","Maggies Kriegsumhang","Fäuste","Blätterschärpe","Panflöte aus Schilf","Ahnenamulett","Faerzress-Kristall","Piwafwi","Wolfszahn","Eulenfeder","Irrlichtglas","Goldknopf","Rußbeutel","Gargylensplitter","Kupferplatte","Taubenfeder","Spiegelscherbe","Krabbenschere","Schmugglerbeutel","Möwenfeder","Sahuagin-Schuppe","Krakentinte","Hexenmuschel","Piratenbeutel","Haizahn","Wasserperle","Muschelsplitter","Streitaxt","Rundschild der Garde","Wappenrock der Berggarde","Leuchtdrüse","Schlickklumpen","Rostiger Fühler","Zwergenschild","Duergar-Spitzhacke","Kriechergift","Hakenklaue","Edelsteinsplitter","Geisterbart","Ring des blanken Stahls","Säurehammer","Mithril-Kettenhemd","Herz aus Edelstahl","Zerfressene Krone","Wurmschuppen-Amulett","Wurmhaut-Umhang","Wurmzahn-Hammer","Hammer der Tiefe","Zahn des Felsenwurms","Wächterschild","Runenhammer","Wächterplatte","Herz des Eisenwächters","Runenschlüssel","Ring der Ahnen","Königsmantel","Bart-Talisman des Thains","Grimmhammer des Thains","Krone der Alten Könige","Duergar-Kriegshacke","Ring des klaren Geistes","Duergar-Plattenpanzer","Kriegshammer des Unterreichs","Kriegsbanner der Duergar","Drachenschuppen-Amulett","Glutschmied-Hammer","Schuppenmantel der Esse","Drachenschuppen-Platte","Glutherz","Königsplatte der Esse","Schild der Esse","Amboss-Amulett","Siegelring des Thains","Esshammer der Vergessenen Schmiede","Reisekleidung (ungerüstet)","Dornenschild","Fellmantel","Spriteflügel","Eissplitter","Eisbärfell","Drachlingsschuppe","Winterwolfpelz","Remorhaz-Stachel","Grabfrost","Schellenring","Narrenmantel","Spiegelschild des Narren","Narrenaxt","Narrenkappe aus Eis","Ring des Winterfürsten","Eisthronmantel","Fürstenschild aus Eis","Axt des Ewigen Winters","Krone aus ewigem Eis","Geweihring","Hirschfellmantel","Raureifamulett","Geweihaxt","Silbergeweih","Bärenzahn-Amulett","Ring des Ahnen","Geisterbärfell","Ahnenaxt","Klaue des Ahnenbären","Frostzahn-Ring","Drachenhautschild","Weißschuppenmantel","Frostbrand-Axt","Weiße Drachenschuppe","Glutring","Remorhaz-Panzer","Hitzeschild","Glutaxt","Glühender Rückenstachel","Raureifklinge","Eispanzer des Winterhofs","Schneewehen-Mantel","Raureif-Amulett","Splitter des Eisthrons","Drowklinge","Violetter Umhang","Kristall (Zauberfokus)","Rothé-Horn","Drow-Bolzen","Mantelhaut","Quaggoth-Fell","Plapperzunge","Gallertklumpen","Drow-Kettenhemd","Roperfaden","Drow-Spinnenseide","Leuchtpilz-Ring","Sporenklinge","Myconidenmantel","Herz des Pilzwalds","Sporenkrone","Sporenpanzer","Ring des Kolosses","Rankenmantel","Pilzhammer des Kolosses","Herz des Pilzkolosses","Drow-Krummsäbel","Piwafwi der Klingenmeisterin","Adamant-Kettenhemd","Tanzende Klinge","Haus-Insignie der Drow","Spinnenamulett der Lolth","Ring der Nachtsicht","Seidenrobe des Hauses","Peitsche der Matronenmutter","Peitschenschlange der Priesterin","Psionischer Splitter","Stirnreif des Schinders","Illithiden-Robe","Gedankenklinge","Tentakel im Glas","Ring des eisernen Willens","Psikristall-Amulett","Mantel der Tausend Gedanken","Krone des Ältestenhirns","Kristall des Ältestenhirns","Düsterklinge","Schattenseiden-Harnisch","Spinnenaugen-Amulett","Düsterring","Mantel aus Spinnenkönigin-Seide","Kriegshammer","Schild","Gewänder des Akolythen","Sanduhr-Amulett (heiliges Symbol)","Aldrics Donnerstab","Wyrmzahn des Sturms","Kharns Funkenzange","Splitter des Amboss","Schlüssel der Stunde","Funke des Sturmvaters","Sturmpriester-Kettenhemd","Mantel der Gewitterwolken","Sanduhr des Sturmvaters","Sturmglockenschlüssel","Knorriger Stab","Brauner Knopfmantel","Suppenlöffel des Hauptmanns","Verschimmelte Königskrone","Violetter Pilzhut","Herz der Myzelmutter","Zwickels Trankgürtel","Moderdrachenschuppe","Rankenhandschuhe","Mooswams","Pilzhut","Sumpfstiefel","Hexenring der Ältesten","Hammer of Moradin","Schottenkilt (ungerüstet)","Rundschild","Morwens Seeperle","Auge des Seewächters","Kralle des Alten Bären","Fenriks Fangzahn","Siegelring des Barons","Brudermantel","Hammer des Urbären","Bärenfell-Panzer","Mondhirsch-Mantel","Bärenzahn-Ring","Mondsee-Tropfen","Blaue Kapuzenrobe","Zauberbuch (Zauberfokus)","Schlüsselbund des Archivars","Deckel des Grimoires","Prüfungsstempel","Spiegelsiegel","Gärtnerschere der Flamme","Feder des Phönix","Stab der Blauen Flamme","Evokatoren-Robe","Kapuze der Akademie","Zauberbuch der Flamme","Schlüssel der Akademie","Luchador-Umhang","Lila Amulett","Ring des Glücks","Gürtel des Champions","Maske des El Fuego","Vossens Siegelring","Giftzahn der Witwe","Krone aus Kronkorken","Schlammherz","Faustbandagen des Rings","Luchador-Weste","Kapuze des Waisenhauses","Maske des Meisters","Waisenhaus-Schlüssel"],"mons":[[2308,"Laubmephit"],[2312,"Zweigplage"],[2309,"Nadelplage"],[2310,"Rotahorn-Hirsch"],[2306,"Klosterrabe"],[2311,"Windgeist"],[2305,"Abtrünniger Novize"],[2307,"Laternengeist"],[1027,"Gespenst"],[10,"Schatten"],[16399,"Riesenfrosch"],[16385,"Blutegelschwarm"],[16387,"Echsenmensch"],[16402,"Schlammwesen"],[16406,"Sumpfirrlicht"],[16407,"Torfgolem"],[16397,"Moorleiche"],[16400,"Riesenkrokodil"],[16398,"Nebelwandler"],[16395,"Leuchtende Moorfee"],[1537,"Blinkhund"],[16401,"Satyr"],[1545,"Quickling"],[16386,"Dryade"],[16392,"Grüne Vettel"],[1548,"Winterhof-Ritter"],[16388,"Erlkönig-Jäger"],[15,"Zweigling"],[16408,"Wandelnder Hügel"],[1540,"Eulenbär"],[12,"Wildschwein"],[13,"Wolf"],[16393,"Harpyie"],[16391,"Greif"],[1550,"Yeti"],[16396,"Luftelementar"],[1036,"Wyvern"],[1542,"Frostriese"],[4620,"Steinriese"],[16394,"Junger blauer Drache"],[16404,"Sternenmotte"],[16389,"Githyanki-Krieger"],[16403,"Sternenkrake"],[16405,"Sternenschimmer"],[16390,"Githyanki-Ritter"],[8,"Riesenratte"],[4,"Kobold"],[3,"Goblin"],[6,"Ork"],[9,"Riesenspinne"],[1,"Ettercap"],[5,"Oger"],[11,"Skelett"],[14,"Zombie"],[2,"Ghul"],[7,"Riesenfledermaus"],[16,"Violetter Pilz"],[17,"Grick"],[18,"Basilisk"],[19,"Mumie"],[20,"Todesalb"],[21,"Fliegendes Schwert"],[22,"Hobgoblin"],[23,"Belebte Rüstung"],[24,"Medusa"],[774,"Riesenwolf"],[770,"Düsterbär"],[776,"Würger-Ranke"],[773,"Nachtschwingen-Eule"],[771,"Irrlicht-Schwarm"],[772,"Moorhexe"],[769,"Baumschrat"],[775,"Sternensplitter-Elementar"],[4354,"Dachratte"],[4356,"Kaminkobold"],[4353,"Dachgargyle"],[4360,"Wasserspeier-Wächter"],[4357,"Schornsteinfeger-Doppelgänger"],[4359,"Taubenschwarm"],[4355,"Gildenwache"],[4358,"Spiegelhexer"],[1030,"Riesenkrabbe"],[1033,"Schmuggler"],[1028,"Möwenschwarm"],[1032,"Sahuagin"],[1031,"Riesenkrake"],[1034,"Seehexe"],[1026,"Freibeuter"],[1029,"Riesenhai"],[1037,"Wasserelementar"],[1035,"Troll"],[1025,"Ertrunkener"],[4612,"Feuerkäfer"],[4613,"Grauschlick"],[4617,"Rostmonster"],[4611,"Duergar"],[4614,"Grottenschrat"],[4609,"Aaskriecher"],[4615,"Hakenschrecken"],[4619,"Xorn"],[4618,"Troll"],[4616,"Junger roter Drache"],[4610,"Ahnengeist"],[1543,"Frostsprite"],[1539,"Eismephit"],[1538,"Eisbär"],[1547,"Weißer Drachling"],[1541,"Frostirrlicht"],[1549,"Winterwolf"],[1544,"Junger Remorhaz"],[1546,"Schneealb"],[1292,"Rothé"],[1283,"Drow"],[1285,"Dunkelmantel"],[1284,"Duergar"],[1290,"Quaggoth"],[1289,"Plappermaul"],[1286,"Gallertwürfel"],[1288,"Hakenschrecken"],[1291,"Roper"],[1293,"Xorn"],[1282,"Drider"],[1287,"Grauschlick"],[1281,"Aaskriecher"],[519,"Sturmgeist"],[513,"Blitzkobold"],[514,"Donnerfalke"],[516,"Glockenwächter"],[517,"Kultist des Sturmvaters"],[520,"Wetterhexe"],[518,"Steinriesen-Lehrling"],[515,"Gewitterdrache-Welpe"],[4103,"Pilzling"],[4097,"Faulschnecke"],[4099,"Goblin-Giftmischer"],[4104,"Schreipilz"],[4100,"Goblin-Wolfsreiter"],[4098,"Gasspore"],[4101,"Hobgoblin-Büttel"],[4102,"Myzelwächter"],[1800,"Wolfsrudel"],[1798,"Schneebär"],[1799,"Waldschrat"],[1794,"Jäger der Finsterlande"],[1795,"Kobold-Fallensteller"],[1797,"Schattenhirsch"],[1793,"Eisgeist"],[1796,"Riesenspinne (Bärenwald)"],[2049,"Belebtes Buch"],[2055,"Tintenschleim"],[2054,"Lehrlingsgeist"],[2052,"Feuerinsekt"],[2053,"Irrlicht"],[2056,"Wächterstatue"],[2050,"Bibliotheksschreck"],[2051,"Blaues Flammenelementar"],[2569,"Straßenräuber"],[2565,"Riesige Kanalratte"],[2561,"Arena-Brecher"],[2566,"Schmuggler (Ring)"],[2563,"Faustkämpfer"],[2570,"Taschendieb-Kenku"],[2568,"Straßenhund"],[2562,"Arena-Wolf"],[2564,"Kanalschleim (Ring)"],[2567,"Silberrücken-Gorilla"]],"bmon":[[0,3],[1,7],[2,4],[3,5],[4,1],[5,6],[6,0],[7,2],[8,14],[9,15],[10,14],[11,0],[12,2],[13,17],[14,21],[15,22],[16,12],[17,15],[18,13],[19,10],[20,43],[21,16],[22,40],[23,1],[24,7],[25,39],[26,3],[27,45],[28,23],[29,42],[30,47],[31,46],[29,42],[32,8],[33,6],[34,38],[35,11],[36,44],[37,41],[38,37],[39,9],[40,19],[41,4],[42,18],[43,20],[44,5],[45,7],[27,14],[46,3],[47,2],[31,12],[30,11],[48,5],[49,8],[50,0],[51,4],[52,10],[53,13],[9,9],[54,1],[55,6],[56,15],[57,16],[58,17],[59,18],[60,19],[61,20],[62,21],[63,22],[64,23],[31,13],[65,5],[66,1],[67,7],[68,4],[69,2],[49,15],[70,3],[71,0],[72,6],[8,12],[9,14],[73,1],[74,3],[75,0],[76,7],[77,4],[78,6],[79,2],[80,5],[8,13],[9,14],[55,15],[45,14],[81,5],[82,8],[83,3],[84,7],[85,6],[86,9],[87,1],[88,4],[89,12],[36,11],[90,10],[91,0],[52,17],[8,2],[9,16],[55,15],[49,13],[45,16],[92,3],[46,14],[55,12],[56,21],[93,4],[94,8],[95,2],[49,17],[57,22],[96,5],[97,0],[98,6],[58,23],[99,10],[100,9],[38,11],[101,7],[52,19],[54,15],[9,18],[102,1],[53,20],[8,28],[59,24],[63,27],[60,25],[62,26],[51,13],[31,14],[103,6],[20,0],[104,2],[22,8],[105,1],[106,10],[107,4],[25,11],[108,12],[34,13],[29,3],[109,7],[37,5],[110,9],[8,17],[9,15],[27,16],[23,18],[55,14],[111,11],[112,2],[56,16],[113,4],[114,3],[49,13],[57,17],[115,9],[116,8],[117,5],[118,7],[119,10],[120,12],[121,1],[38,18],[122,6],[50,15],[123,0],[124,6],[125,0],[126,1],[127,3],[128,4],[129,7],[130,5],[131,2],[132,6],[133,0],[134,2],[135,7],[136,3],[137,1],[138,4],[139,5],[8,14],[9,15],[140,7],[141,5],[142,6],[143,1],[144,2],[145,4],[146,0],[147,3],[148,0],[149,6],[150,5],[151,3],[152,4],[153,7],[154,1],[155,2],[156,8],[157,4],[158,0],[159,5],[160,2],[161,9],[162,7],[163,1],[164,3],[165,6]],"bosses":[[2306,"bronzewaechter","Bronzewächter",2308,"Ring des Bronzewächters"],[2309,"stufenzaehler","Der Stufenzähler",2305,"Abakus des Stufenzählers"],[2308,"schriftrolle","Die Endlose Schriftrolle",2309,"Schriftrolle mit rotem Siegel"],[2305,"abt_tintenstill","Abt Tintenstill",2310,"Tintensiegel des Abts"],[2310,"windfuerst","Windfürst",2306,"Federkrone des Windfürsten"],[2307,"ginkgodrache","Ginkgo-Drache",2307,"Ginkgo-Drachenschuppe"],[16397,"moorpriester","Moorpriester",16400,"Moorpriester-Haube"],[16406,"versunkener_koenig","Der Versunkene König",16397,"Krone des Versunkenen Königs"],[16398,"mutter_torf","Mutter Torf",16389,"Gehstock der Mutter Torf"],[16393,"hexenkessel","Der Hexenkessel",16395,"Kelle des Hexenkessels"],[16396,"moorhydra","Die Moorhydra",16393,"Hydrazahn"],[16392,"grosser_schlund","Der Große Schlund",16398,"Laterne des Großen Schlunds"],[16400,"rosenritter","Rosenritter des Sommerhofs",16402,"Rosenschwert"],[16408,"wildejagd","Erlkönig der Wilden Jagd",16390,"Geweih des Erlkönigs"],[16389,"frostkoenigin","Frostkönigin",16387,"Eiskrone"],[16405,"treant","Uralter Treant",16392,"Herz des Treants"],[16407,"vettelschwester","Vettelschwester",16406,"Teetasse der Vettel"],[16394,"hexenzirkel","Hexenzirkel",16396,"Kessel des Zirkels"],[16403,"sturmpriester","Gefallener Sturmpriester",16407,"Verbogene Sturmglocke"],[16385,"bronzedrache","Erwachsener Bronzedrache",16385,"Bronzeschuppe des Sturms"],[16388,"frostjarl","Frostriesen-Jarl",16394,"Jarl-Armreif"],[16404,"sturmriesin","Sturmriesen-Königin",16408,"Wolkenkrone"],[16399,"rokh","Rokh-Mutter",16401,"Rokh-Feder"],[16386,"donnervogel","Donnervogel",16386,"Donnerfeder"],[16395,"kriegsherrin","Githyanki-Kriegsherrin",16404,"Silbersäbel der Kriegsherrin"],[16387,"drachenreiterin","Rotdrachen-Reiterin",16403,"Sattel der Reiterin"],[16390,"gedankenfresser","Gedankenfresser",16388,"Gedankensplitter"],[16401,"schreckenskoloss","Astraler Schreckenskoloss",16391,"Götterzahn"],[16402,"sternenhueter","Sternenhüter",16399,"Linse der Sternwarte"],[16391,"gefallenerstern","Gefallener Stern",16405,"Sternensplitter"],[7,"spinnenkoenigin","Spinnenkönigin",6,"Krone der Spinnenkönigin"],[10,"trollhaeuptling","Höhlentroll-Häuptling",4,"Häuptlingskrone"],[2,"grabritter","Grabritter",8,"Siegel des Grabritters"],[4,"lich","Lich",9,"Splitter des Phylakteriums"],[1,"gargoyle","Gargoyle-Wächter",2,"Gargoyle-Horn"],[8,"steingolem","Steingolem",3,"Golemherz"],[769,"druidenjaeger","Druidenjäger",769,"Jägerhorn"],[770,"urhirsch","Ur-Hirsch",770,"Runengeweih"],[771,"sternenspinne","Sternenfresser-Spinne",771,"Sternenseide"],[772,"astronom","Verfallener Astronom",772,"Gesprungenes Astrolabium"],[773,"wurzelmutter","Wurzelmutter",773,"Wurzelherz-Samen"],[774,"duesterherz","Herz des Düsterwalds",774,"Herz des Düsterwalds"],[4353,"dachkoenigin","Dachkönigin Rotkehlchen",4353,"Kupferziegel-Krone"],[4354,"hehlerkoenig","Hehlerkönig Brandmarker",4354,"Brandeisen"],[4355,"silberglas","Turmmagierin Silberglas",4355,"Silberglas-Spiegel"],[4356,"falschefiona","Der Falsche Fiona",4356,"Spiegel-Dolch"],[4357,"glockenmeister","Glockenmeister Misston",4357,"Glockenklöppel"],[4358,"betrueger","Der Große Betrüger",4358,"Zylinder des Betrügers"],[1025,"geisterkapitaen","Geisterkapitän",1025,"Kapitänspatent"],[1026,"kraken","Kraken",1026,"Krakenauge"],[1027,"schmugglerkoenigin","Schmugglerkönigin",1027,"Goldener Schlüsselbund"],[1028,"sahuaginbaron","Sahuagin-Baron",1028,"Korallenkrone"],[1029,"sturmhexe","Sturmhexe",1029,"Sturmlaterne"],[1030,"gezeitenfuerst","Gezeitenfürst",1030,"Steuerrad der Gezeiten"],[4609,"rostkoenig","Rostkönig",4609,"Zerfressene Krone"],[4610,"felsenwurm","Felsenwurm",4610,"Zahn des Felsenwurms"],[4611,"eisenwaechter","Eisenwächter",4611,"Runenschlüssel"],[4612,"thain","Untoter Thain",4612,"Krone der Alten Könige"],[4613,"kriegsherr","Duergar-Kriegsherr",4613,"Kriegsbanner der Duergar"],[4614,"glutschlund","Glutschlund",4614,"Glutherz"],[1537,"hofnarr","Hofnarr des Winters",1537,"Narrenkappe aus Eis"],[1538,"winterfuerst","Winterfürst",1538,"Krone aus ewigem Eis"],[1539,"winterhirsch","Weißer Hirsch",1539,"Silbergeweih"],[1540,"baerengeist","Uralter Bärengeist",1540,"Klaue des Ahnenbären"],[1541,"weissedrachin","Weiße Drachin",1541,"Weiße Drachenschuppe"],[1542,"uralter_remorhaz","Uralter Remorhaz",1542,"Glühender Rückenstachel"],[1281,"sporenfuerst","Sporenfürst",1281,"Sporenkrone"],[1282,"pilzkoloss","Pilzkoloss",1282,"Herz des Pilzkolosses"],[1283,"klingenmeisterin","Drow-Klingenmeisterin",1283,"Haus-Insignie der Drow"],[1284,"lolthpriesterin","Lolth-Priesterin",1284,"Peitschenschlange der Priesterin"],[1285,"gedankenschinder","Gedankenschinder",1285,"Tentakel im Glas"],[1286,"aeltestenhirn","Ältestenhirn",1286,"Kristall des Ältestenhirns"],[513,"h_dh_sturmpriester_aldric","Sturmpriester Aldric",513,"Aldrics Donnerstab"],[514,"h_dh_gewitterwyrm","Gewitterwyrm",514,"Wyrmzahn des Sturms"],[515,"h_dh_schmiedemeisterin_kharn","Schmiedemeisterin Kharn",515,"Kharns Funkenzange"],[516,"h_dh_der_donnernde_amboss","Der Donnernde Amboss",516,"Splitter des Amboss"],[517,"h_dh_torwachter_der_stunde","Torwächter der Stunde",517,"Schlüssel der Stunde"],[518,"h_dh_sturmvater_avatar","Sturmvater-Avatar",518,"Funke des Sturmvaters"],[4097,"grubbel","Hauptmann Grubbel",4097,"Suppenlöffel des Hauptmanns"],[4098,"schlotz","König Schlotz der Verschimmelte",4098,"Verschimmelte Königskrone"],[4099,"wucherer","Der Violette Wucherer",4099,"Violetter Pilzhut"],[4100,"mooma","Myzelmutter Mooma",4100,"Herz der Myzelmutter"],[4101,"zwickel","Giftmischer Zwickel",4101,"Zwickels Trankgürtel"],[4102,"moderdrache","Der Moderdrache",4102,"Moderdrachenschuppe"],[1793,"h_bw_nixenhexe_morwen","Nixenhexe Morwen",1793,"Morwens Seeperle"],[1794,"h_bw_der_seewachter","Der Seewächter",1794,"Auge des Seewächters"],[1795,"h_bw_der_alte_bar","Der Alte Bär",1795,"Kralle des Alten Bären"],[1796,"h_bw_wolfsfurst_fenrik","Wolfsfürst Fenrik",1796,"Fenriks Fangzahn"],[1797,"h_bw_ghul_baron","Ghul-Baron",1797,"Siegelring des Barons"],[1798,"h_bw_der_ausgestoene_bruder","Der Ausgestoßene Bruder",1798,"Brudermantel"],[2049,"h_ab_der_archivar_der_flamme","Der Archivar der Flamme",2049,"Schlüsselbund des Archivars"],[2050,"h_ab_grimoire_golem","Grimoire-Golem",2050,"Deckel des Grimoires"],[2051,"h_ab_prufer_valdemar","Prüfer Valdemar",2051,"Prüfungsstempel"],[2052,"h_ab_doppelganger_prufling","Doppelgänger-Prüfling",2052,"Spiegelsiegel"],[2053,"h_ab_der_gartner_der_blauen_flamme","Der Gärtner der Blauen Flamme",2053,"Gärtnerschere der Flamme"],[2054,"h_ab_phonix_wachter","Phönix-Wächter",2054,"Feder des Phönix"],[2561,"h_ru_der_eiserne_champion","Der Eiserne Champion",2561,"Gürtel des Champions"],[2562,"h_ru_masken_rivale_el_fuego","Masken-Rivale El Fuego",2562,"Maske des El Fuego"],[2563,"h_ru_gildenmeister_voss","Gildenmeister Voss",2563,"Vossens Siegelring"],[2564,"h_ru_die_schwarze_witwe","Die Schwarze Witwe",2564,"Giftzahn der Witwe"],[2565,"h_ru_der_kanalkonig","Der Kanalkönig",2565,"Krone aus Kronkorken"],[2566,"h_ru_schlammbestie","Schlammbestie",2566,"Schlammherz"]],"biome":[["lk",9,0,10,0,6],["im",64,10,10,6,6],["fw",64,20,11,12,6],["ds",64,31,10,18,6],["sm",64,41,5,24,6],["hain",0,46,24,30,6],["ew",3,70,12,36,6],["km",17,82,11,42,6],["mb",4,93,18,48,6],["zt",18,111,29,54,6],["wh",6,140,19,60,6],["ud",5,159,19,66,6],["dh",2,178,8,72,6],["mw",16,186,10,78,6],["bw",7,196,8,84,6],["ab",8,204,8,90,6],["ru",10,212,10,96,6]],"heims":{"9":0,"1":5,"3":6,"17":7,"4":8,"18":9,"6":10,"5":11,"2":12,"16":13,"7":14,"8":15,"10":16},"eggs":[["origami",10],["eulenei",5],["glimmerei",1027],["ettling",3],["spinne",12],["blinkwelpe",16385],["bluetensamen",16386],["eulenbaer",4],["federchen",16387],["wyvern",14],["lumi",16389],["krakenlein",16388],["ginkgoei",8],["donnervogel",1],["tiny",1026],["drache_gruen",2],["sternenkokon",13],["taubenei",4353],["funke",7],["klaus",1025],["brummel_ei",4609],["drache_rot",4610],["frostdrache",1537],["grick",1281],["schneckenei",4097],["moderdrachenei",4098],["eisgeistei",1793],["knorrenei",1794],["schattenei",1795],["tintenei",2049],["wurmei",2050],["kaeferei",2051],["kenkuei",2561],["zirkusei",2562],["kanalei",2563],["kasimir",32],["eichhoernchen",33],["rabe",11],["gluehwuermchen",9],["irrlicht",34],["frettchen",35],["schleim",36],["imp",37],["wolfswelpe",38],["rattenjunges",39],["pfiff",40],["moosa",41],["gaemse",42],["brise",43],["floeckchen",44],["zapf",45],["warze",46],["setzling",47],["ahornkitz",48],["bimmel",49],["schirmchen",50],["trueffel",51],["sporenei",4099],["splitterei",769],["russei",4354],["roperei",1282],["plapperei",1283],["falkenei",513],["wolkenei",514],["esselurchei",515],["kroetenei",4100],["hexenei",4101]],"mounts":[["pferd",15],["widder",24],["hirsch",10],["maultier",12],["brummel",4],["mammut",11],["fledermaus",6],["hamster",9],["greif",8],["schildkroete",21],["reitdrache_gruen",16],["reitdrache_rot",17],["aasfresser",1],["daemonenmuehle",5],["nachtmaehre",13],["styxspruehe",23],["riesenkroete",19],["riesenspinne",20],["riesenhase",18],["steinbock",22],["blinkhund",3],["frostdrache",7],["papierdrache",14],["ahornhirsch",2],["duesterbaer",25],["riesentaube",26],["zauberbesen",32],["seeloewe",27],["gewitterziege",28],["trueffelkeiler",29],["riesenschnecke",30],["zirkuspony",33],["mondhirsch",31]],"comps":[["mort",1025],["pogo",257],["ama",4097],["bommel",1537],["morchel",4098],["pickel",1281],["helene",513],["raak",2049],["lilly",1]],"kkey":["n:Riesenratte","n:Kobold","zweigling","feuerkaefer","riesenkrabbe","schmuggler","taschendieb","h_dh_blitzkobold","h_ru_riesige_kanalratte","h_ru_straenhund","h_bw_kobold_fallensteller","h_ab_feuerinsekt","n:Goblin","n:Wolf","n:Skelett","n:Zombie","wildschwein","riesenfledermaus","violetter_pilz","fliegendes_schwert","rothe","drow","blinkhund","moewenschwarm","frostsprite","streunerkoeter","h_dh_sturmgeist","h_dh_donnerfalke","h_ru_straenrauber","h_ru_schmuggler","h_ru_taschendieb_kenku","h_bw_wolfsrudel","h_ab_belebtes_buch","h_ab_lehrlingsgeist","riesenfrosch","aktenmotte","nachtklinge","lemur","kenku_pluenderer","n:Ork","schatten","hobgoblin","grauschlick","rostmonster","dunkelmantel","satyr","sahuagin","eismephit","kanalschleim","irrlichtschwarm","dachratte","laubmephit","h_dh_glockenwachter","h_dh_kultist_des_sturmvaters","h_ru_arena_brecher","h_ru_kanalschleim","h_bw_jager_der_finsterlande","h_bw_eisgeist","h_ab_tintenschleim","h_ab_irrlicht","pilzling","blutegelschwarm","echsenmensch","tintenklecks","faust_bane","kultist_zariels","dornenkrabbe","nupperibo","gnollkrieger","n:Riesenspinne","n:Ghul","n:Grottenschrat","gespenst","belebte_ruestung","duergar","quickling","dryade","harpyie","ertrunkener","riesenkrake","kultist","riesenwolf","wuergeranke","nachtschwinge","kaminkobold","taubenschwarm","zweigplage","nadelplage","klosterrabe","h_dh_wetterhexe","h_ru_faustkampfer","h_ru_arena_wolf","h_bw_waldschrat","h_bw_schattenhirsch","h_bw_riesenspinne","h_ab_wachterstatue","h_ab_bibliotheksschreck","faulschnecke","giftmischer","schreipilz","schlammwesen","moorfee","papierteufel","nekromit","imp","n:Oger","n:Mimic","ettercap","grick","ahnengeist","aaskriecher","quaggoth","plappermaul","gallertwuerfel","greif","seehexe","sternenmotte","eisbaer","frostirrlicht","weisser_drachling","schlaeger","duesterbaer","dachgargyle","rotahornhirsch","h_dh_steinriesen_lehrling","h_ru_zirkusbar","h_bw_schneebar","h_ab_blaues_flammenelementar","wolfsreiter","sumpfirrlicht","moorleiche","papierdrache","vergessener_schreiber","eiserner_konsul","werratte","n:Eulenbär","basilisk","mumie","hakenschrecken","gruene_vettel","yeti","freibeuter","githyanki_krieger","schneealb","winterwolf","doppelgaenger","gargyle","moorhexe","wasserspeier","schornsteinfeger","windgeist","h_dh_gewitterdrache_welpe","gasspore","torfgolem","nebelwandler","stempelgeist","hoellenhund","bartteufel","nachtmaehre","hoellenwespen","bulezau","rothaube","aasfresser","schorfkriecher","bhaal_meuchler","winterhof_ritter","baumschrat","gildenwache","novize","buettel","merregon","kanalkrake","n:Troll","wandelnder_huegel","todesalb","medusa","xorn","roper","erlkoenig_jaeger","luftelementar","riesenhai","wasserelementar","sternenkrake","remorhaz","hauptmann","sternensplitter","spiegelhexer","laternengeist","myzelwaechter","riesenkrokodil","aktenwurm","ordnergolem","weisser_abishai","dornenteufel","yeenoghus_jaeger","fleischgolem","torwaechter_golem","n:Wyvern","drider","sternenschimmer","vrock","daemonenmuehle","n:Steinriese","n:Junger grüner Drache","frostriese","githyanki_ritter","kettenteufel","blauer_drache","knochenteufel","n:Junger roter Drache","b:spinnenkoenigin","b:trollhaeuptling","b:grabritter","b:lich","b:gargoyle","b:steingolem","b:rostkoenig","b:felsenwurm","b:eisenwaechter","b:thain","b:kriegsherr","b:glutschlund","b:sporenfuerst","b:pilzkoloss","b:klingenmeisterin","b:lolthpriesterin","b:gedankenschinder","b:aeltestenhirn","b:rosenritter","b:wildejagd","b:frostkoenigin","b:treant","b:vettelschwester","b:hexenzirkel","b:sturmpriester","b:bronzedrache","b:frostjarl","b:sturmriesin","b:rokh","b:donnervogel","b:kriegsherrin","b:drachenreiterin","b:gedankenfresser","b:schreckenskoloss","b:sternenhueter","b:gefallenerstern","b:geisterkapitaen","b:kraken","b:schmugglerkoenigin","b:sahuaginbaron","b:sturmhexe","b:gezeitenfuerst","b:hofnarr","b:winterfuerst","b:winterhirsch","b:baerengeist","b:weissedrachin","b:uralter_remorhaz","b:stempelmeister","b:oberarchivar","b:tintenhydra","b:schreckensschreiber","b:pergamentdrache","b:dienstwegdaemon","b:druidenjaeger","b:urhirsch","b:sternenspinne","b:astronom","b:wurzelmutter","b:duesterherz","b:dachkoenigin","b:hehlerkoenig","b:silberglas","b:falschefiona","b:glockenmeister","b:betrueger","b:bronzewaechter","b:stufenzaehler","b:schriftrolle","b:abt_tintenstill","b:windfuerst","b:ginkgodrache","b:rattenkoenig","b:otyugh","b:gildenmeisterin","b:schattenmeister","b:hohepriester","b:verfluchterherzog","b:schnitter_bhaal","b:meister_seelen","b:herzogin_vanthampur","b:thavius_kreeg","b:victuusa","b:dreb","b:gideon","b:portalwaechter","b:vrock_philosoph","b:narzugon_reiter","b:raggadragga","b:kovik","b:ultroloth","b:kostchtchie","b:rote_ruth","b:arkhan","b:sibriex","b:haruman","b:trantolox","b:crokektoeck","b:yael","b:olanthius","b:h_dh_sturmpriester_aldric","b:h_dh_gewitterwyrm","b:h_dh_schmiedemeisterin_kharn","b:h_dh_der_donnernde_amboss","b:h_dh_torwachter_der_stunde","b:h_dh_sturmvater_avatar","b:h_ru_der_eiserne_champion","b:h_ru_masken_rivale_el_fuego","b:h_ru_gildenmeister_voss","b:h_ru_die_schwarze_witwe","b:h_ru_der_kanalkonig","b:h_ru_schlammbestie","b:h_bw_nixenhexe_morwen","b:h_bw_der_seewachter","b:h_bw_der_alte_bar","b:h_bw_wolfsfurst_fenrik","b:h_bw_ghul_baron","b:h_bw_der_ausgestoene_bruder","b:h_ab_der_archivar_der_flamme","b:h_ab_grimoire_golem","b:h_ab_prufer_valdemar","b:h_ab_doppelganger_prufling","b:h_ab_der_gartner_der_blauen_flamme","b:h_ab_phonix_wachter","b:grubbel","b:schlotz","b:wucherer","b:mooma","b:zwickel","b:moderdrache","b:moorpriester","b:versunkener_koenig","b:mutter_torf","b:hexenkessel","b:moorhydra","b:grosser_schlund","p:drache_gruen","p:brummel_ei","p:lumi","p:funke","p:federchen","p:tiny","p:drache_rot","p:spinne","p:wyvern","p:eulenbaer","p:donnervogel","p:faxtaube","p:rabe","p:gluehwuermchen","p:eulenei","p:sternenkokon","p:taubenei","p:klaus","p:ettling","p:grick","p:blinkwelpe","p:bluetensamen","p:krakenlein","p:frostdrache","p:origami","p:gargyle","p:mimikry","p:glimmerei","p:schneckenei","p:sporenei","p:welpenei","p:hoellenhundei","p:wespenkokon","p:hyaenenei","p:moderdrachenei","p:ginkgoei","p:roperei","p:plapperei","p:splitterei","p:russei","p:falkenei","p:wolkenei","p:esselurchei","p:eisgeistei","p:knorrenei","p:schattenei","p:tintenei","p:wurmei","p:kaeferei","p:kroetenei","p:hexenei","p:kenkuei","p:zirkusei","p:kanalei","p:torfei","p:schirmchen","p:trueffel","p:moosa","p:falco","p:raak","r:pferd","r:widder","r:hirsch","r:maultier","r:brummel","r:mammut","r:fledermaus","r:hamster","r:greif","r:schildkroete","r:reitdrache_gruen","r:reitdrache_rot","r:aasfresser","r:daemonenmuehle","r:nachtmaehre","r:styxspruehe","r:riesenkroete","r:riesenspinne","r:riesenhase","r:steinbock","r:gewitterziege","r:zirkuspony","r:blinkhund","r:frostdrache","r:papierdrache","r:ahornhirsch","r:riesenschnecke","r:trueffelkeiler","r:torfpanzer","r:duesterbaer","r:riesentaube","r:seeloewe","r:mondhirsch","r:zauberbesen","c:pogo","c:helene","c:morchel","c:mort","c:katze","t:disco","t:malleus","t:helena","t:melvinus","t:elzora","t:brannoc","t:gottri","t:primo","t:pyralis","t:mosquito","t:aurora","t:sascha","t:moritz","t:marla","t:justin","t:amanita","t:fiona","t:thora"],"layout":{"structs":{"Dungeon":[["id","uint8_t",0,1,1],["th","uint8_t",1,1,1],["lvl","uint8_t",2,1,1],["rooms","uint8_t",3,1,1],["nA","uint8_t",4,1,1],["nB","uint8_t",5,1,1]],"FirstRec":[["t","uint32_t",0,4,4],["lv","uint8_t",4,1,1],["st","uint8_t",5,1,1],["pad","uint8_t",6,2,1]],"LogEntry":[["t","uint32_t",0,4,4],["cls","uint8_t",4,1,1],["text","char",5,60,1]],"DexMon":[["n","uint8_t",0,1,1],["lv","uint8_t",1,1,1]],"DexBoss":[["n","uint16_t",0,2,2],["pad","uint8_t",2,2,1],["first","FirstRec",4,8,8]],"BiomSave":[["nDg","uint8_t",0,1,1],["legWon","uint8_t",1,1,1],["legLv","uint8_t",2,1,1],["zut","uint8_t",3,1,1],["rar","uint8_t",4,1,1],["rqN","uint8_t",5,1,1],["qu","uint8_t",6,1,1],["flags","uint8_t",7,1,1],["dg","Dungeon",8,18,6]],"Adventure":[["active","uint8_t",0,1,1],["total","uint8_t",1,1,1],["done","uint8_t",2,1,1],["chest","uint8_t",3,1,1],["chestDc","uint8_t",4,1,1],["kind","uint8_t",5,1,1],["bless","uint8_t",6,1,1],["chestMimic","uint8_t",7,1,1],["hunt","uint8_t",8,1,1],["forage","uint8_t",9,1,1],["biom","uint8_t",10,1,1],["dgId","uint8_t",11,1,1],["th","uint8_t",12,1,1],["lvl","uint8_t",13,1,1],["nA","uint8_t",14,1,1],["nB","uint8_t",15,1,1],["rooms","uint8_t",16,6,1],["wait","float",24,4,4]],"Quest":[["enc","uint8_t",0,5,1],["encN","uint8_t",5,1,1],["ready","uint8_t",6,1,1],["final","uint8_t",7,1,1],["endClock","uint32_t",8,4,4]],"GameState":[["ver","uint16_t",0,2,2],["actChar","uint8_t",2,1,1],["season","uint8_t",3,1,1],["stage","uint8_t",4,1,1],["exh","uint8_t",5,1,1],["need","float",8,12,4],["starve","float",20,4,4],["tired","float",24,4,4],["gold","uint32_t",28,4,4],["rations","uint16_t",32,2,2],["potions","uint16_t",34,2,2],["bless","uint8_t",36,1,1],["pad2","uint8_t",37,1,1],["ko","uint8_t",38,1,1],["stepEn","uint8_t",39,1,1],["hdUsed","uint8_t",40,1,1],["shopTier","uint8_t",41,1,1],["clock","uint32_t",44,4,4],["lastTrance","int32_t",48,4,4],["haven","int32_t",52,4,4],["stepsToday","uint32_t",56,4,4],["stepsUsed","uint32_t",60,4,4],["koUntil","uint32_t",64,4,4],["restEnd","uint32_t",68,4,4],["hdDay","int32_t",72,4,4],["inn","int32_t",76,4,4],["shopDay","int32_t",80,4,4],["shopItems","ItemId",84,6,2],["dgId","uint8_t",90,1,1],["needAlert","uint8_t",91,3,1],["adv","Adventure",96,28,28],["logHead","uint8_t",124,1,1],["logCount","uint8_t",125,1,1],["rRang","uint8_t",126,1,1],["rZ","uint8_t",127,5,1],["log","LogEntry",132,1088,68],["ms","uint8_t",1220,1,1],["walk","uint8_t",1221,1,1],["walkLuck","uint8_t",1222,1,1],["wkD","uint8_t",1223,1,1],["sDay","int32_t",1224,4,4],["wkId","int32_t",1228,4,4],["pDay","int32_t",1232,4,4],["pause","uint32_t",1236,4,4],["pSteps","uint32_t",1240,4,4],["skipSteps","uint32_t",1244,4,4],["rqDay","int32_t",1248,4,4],["cqDay","int32_t",1252,4,4],["mtDay","int32_t",1256,4,4],["rqOn","uint8_t",1260,1,1],["rqDone","uint8_t",1261,1,1],["cqOn","uint8_t",1262,1,1],["cqDone","uint8_t",1263,1,1],["pauseAuto","uint8_t",1264,1,1],["pad0","uint8_t",1265,1,1],["comp","BmId",1266,2,2],["reit","BmId",1268,2,2],["eggK","BmId",1270,2,2],["pet","BmId",1272,2,2],["eggN","uint32_t",1276,4,4],["q","Quest",1280,12,12],["achGot","uint32_t",1292,4,4],["achAt","uint32_t",1296,128,4],["owlDay","int32_t",1424,4,4],["trapDay","int32_t",1428,4,4],["lumiDay","int32_t",1432,4,4],["eggLast","uint32_t",1436,4,4],["advPetTrap","uint8_t",1440,1,1],["advFirstHit","uint8_t",1441,1,1],["pad6","uint8_t",1442,2,1],["achK","uint32_t",1444,16,4],["achDay","uint16_t",1460,224,2],["achSold","uint32_t",1684,4,4],["achLeg","uint8_t",1688,1,1],["achBossLeg","uint8_t",1689,1,1],["achMimic","uint8_t",1690,1,1],["achSd","uint8_t",1691,1,1],["achNacht","uint16_t",1692,2,2],["achTruhen","uint16_t",1694,2,2],["achDgn","uint8_t",1696,16,1],["spDay","int32_t",1712,4,4],["spRoll","uint32_t",1716,8,4],["spOk","uint32_t",1724,8,4],["spT","uint32_t",1732,192,4],["advSpur","uint8_t",1924,1,1],["pad10","uint8_t",1925,3,1]],"CharBlock":[["ver","uint16_t",0,2,2],["engine","uint8_t",2,1,1],["dgStart","uint8_t",3,1,1],["res","uint8_t",4,4,1],["res2","uint8_t",8,2,1],["heim","BiomSave",10,26,26],["mon","DexMon",36,32,2],["boss","DexBoss",68,144,12],["troph","uint16_t",212,2,2],["room","uint16_t",214,2,2],["achGot","uint32_t",216,4,4],["achAt","uint32_t",220,64,4],["monLt","uint8_t",284,16,1],["xp","uint32_t",300,4,4],["hpMax","int16_t",304,2,2],["hp","int16_t",306,2,2],["lvA","uint8_t",308,1,1],["lvB","uint8_t",309,1,1],["firstCls","uint8_t",310,1,1],["insp","uint8_t",311,1,1],["curse","uint8_t",312,1,1],["stats","uint8_t",313,6,1],["pad8","uint8_t",319,1,1],["gear","ItemId",320,14,2],["bagN","uint8_t",334,1,1],["szOn","uint8_t",335,1,1],["bag","ItemId",336,24,2],["sz","ItemId",360,42,2],["trophW","BmId",402,2,2],["relic","uint8_t",404,1,1],["pad9","uint8_t",405,3,1],["mon2","DexMon",408,32,2],["monLt2","uint8_t",440,16,1],["diUntil","uint32_t",456,4,4],["rang","uint8_t",460,1,1],["mentor","uint8_t",461,1,1],["mentorRang","uint8_t",462,1,1],["mentorTr","uint8_t",463,1,1],["mentorAdv","uint8_t",464,1,1],["pad11","uint8_t",465,3,1],["schliffBis","uint32_t",468,4,4],["flickBis","uint32_t",472,4,4],["nestBis","uint32_t",476,4,4],["badDay","uint16_t",480,2,2],["koeder","uint8_t",482,1,1],["pad12","uint8_t",483,1,1],["tfKnown","uint8_t",484,5,1],["tfSay","uint8_t",489,5,1],["tfSel","uint8_t",494,1,1],["tfWf","uint8_t",495,1,1],["tfHp","uint16_t",496,2,2],["pad13","uint16_t",498,2,2],["tfEnd","uint32_t",500,4,4],["tfSfEnd","uint32_t",504,4,4]],"AdvKrusch":[["ver","uint16_t",0,2,2],["biom","uint8_t",2,1,1],["visited","uint8_t",3,1,1],["stormN","uint8_t",4,1,1],["gift","uint8_t",5,1,1],["pad","uint8_t",6,2,1],["b","BiomSave",8,104,26],["mon","DexMon",112,96,2],["boss","DexBoss",208,384,12],["troph","uint32_t",592,4,4],["room","uint32_t",596,4,4],["achGot","uint32_t",600,8,4],["achAt","uint32_t",608,192,4],["monLt","uint8_t",800,48,1]],"Konto":[["ver","uint16_t",0,2,2],["pages","uint8_t",2,1,1],["n","uint8_t",3,1,1],["it","ItemId",4,240,2],["compN","uint8_t",244,1,1],["mountN","uint8_t",245,1,1],["petN","uint8_t",246,1,1],["nestN","uint8_t",247,1,1],["comps","BmId",248,32,2],["mounts","BmId",280,48,2],["pets","BmId",328,128,2],["nest","BmId",456,16,2],["nestSt","uint16_t",472,16,2],["plDay","uint16_t",488,2,2],["plIds","uint16_t",490,6,2],["plN","uint8_t",496,1,1],["plPaid","uint8_t",497,1,1],["campUp","uint8_t",498,7,1],["rezept","uint8_t",505,1,1],["mat","uint16_t",506,6,2],["beetDay","uint16_t",512,2,2],["kuriDay","uint16_t",514,2,2],["achK","uint32_t",516,16,4],["achDay","uint16_t",532,224,2],["achSold","uint32_t",756,4,4],["achLegM","uint32_t",760,4,4],["achSd","uint16_t",764,2,2],["achNacht","uint16_t",766,2,2],["achTruhen","uint16_t",768,2,2],["achLeg","uint8_t",770,1,1],["achBossLeg","uint8_t",771,1,1],["achMimic","uint8_t",772,1,1],["achMig","uint8_t",773,1,1],["achDgn","uint8_t",774,16,1],["achMod","uint16_t",790,48,2],["achBId","uint16_t",838,256,2],["achBN","uint8_t",1094,128,1],["achBT","uint8_t",1222,128,1],["siegV","uint32_t",1352,4,4],["siegA","uint32_t",1356,4,4],["siegWk","uint32_t",1360,4,4],["siegWv","uint16_t",1364,2,2],["siegRes16","uint16_t",1366,2,2],["siegRes","uint32_t",1368,8,4]],"KPack":[["ed","uint8_t",0,1,1],["st","uint8_t",1,1,1],["pad","uint16_t",2,2,2],["sd","uint32_t",4,4,4]],"KartEntry":[["id","BmId",0,2,2],["cnt","uint8_t",2,1,1],["foil","uint8_t",3,1,1]],"KartenSave":[["ver","uint16_t",0,2,2],["pity","uint8_t",2,1,1],["sync","uint8_t",3,1,1],["packN","uint8_t",4,1,1],["pad","uint8_t",5,1,1],["nE","uint16_t",6,2,2],["packDay","uint32_t",8,4,4],["packs","KPack",12,240,8],["e","KartEntry",252,1792,4],["tdDay","uint32_t",2044,4,4],["tdPid","char",2048,42,1],["tdN","uint8_t",2090,6,1]]},"sizes":{"BlkHead":16,"Dungeon":6,"FirstRec":8,"LogEntry":68,"DexMon":2,"DexBoss":12,"BiomSave":26,"Adventure":28,"Quest":12,"GameState":1928,"CharBlock":508,"AdvKrusch":848,"Konto":1376,"KPack":8,"KartEntry":4,"KartenSave":2096},"blocks":{"k0":{"ns":"bmc9","nr":0,"teil":"S","ver":3,"struct":"GameState","len":1928,"gesamt":1944},"c9":{"ns":"bmc9","nr":9,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c1":{"ns":"bmc9","nr":1,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c3":{"ns":"bmc9","nr":3,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c14":{"ns":"bmc9","nr":14,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c17":{"ns":"bmc9","nr":17,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c4":{"ns":"bmc9","nr":4,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c18":{"ns":"bmc9","nr":18,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c6":{"ns":"bmc9","nr":6,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c5":{"ns":"bmc9","nr":5,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c2":{"ns":"bmc9","nr":2,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c7":{"ns":"bmc9","nr":7,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c8":{"ns":"bmc9","nr":8,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c10":{"ns":"bmc9","nr":10,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"c16":{"ns":"bmc9","nr":16,"teil":"S","ver":3,"struct":"CharBlock","len":508,"gesamt":524},"a64":{"ns":"bmc9","nr":64,"teil":"S","ver":1,"struct":"AdvKrusch","len":848,"gesamt":864},"kon":{"ns":"bmkonto","nr":0,"teil":"K","ver":1,"struct":"Konto","len":1376,"gesamt":1392},"kart":{"ns":"bmkonto","nr":0,"teil":"C","ver":2,"struct":"KartenSave","len":2096,"gesamt":2112}}},"achTab":[["boss_bronzewaechter",9,5],["boss_stufenzaehler",9,4],["boss_schriftrolle",9,3],["boss_abt_tintenstill",9,0],["boss_windfuerst",9,1],["boss_ginkgodrache",9,2],["boss_alle_lk",-1,25],["boss_spinnenkoenigin",-1,38],["boss_trollhaeuptling",-1,40],["boss_grabritter",-1,35],["boss_lich",-1,37],["boss_gargoyle",-1,34],["boss_steingolem",-1,39],["boss_alle",-1,18],["troph_alle",-1,92],["troph_kronen",-1,107],["set_hain",-1,79],["boss_druidenjaeger",3,0],["boss_urhirsch",3,1],["boss_sternenspinne",3,2],["boss_astronom",3,3],["boss_wurzelmutter",3,4],["boss_duesterherz",3,5],["boss_alle_ew",3,6],["troph_alle_ew",3,7],["ach2_ew",3,8],["set_ew",-1,76],["boss_dachkoenigin",17,0],["boss_hehlerkoenig",17,1],["boss_silberglas",17,2],["boss_falschefiona",17,3],["boss_glockenmeister",17,4],["boss_betrueger",17,5],["boss_alle_km",17,6],["troph_alle_km",17,7],["ach2_km",17,8],["fi_hinter",17,9],["fi_klau",17,10],["set_km",17,11],["boss_geisterkapitaen",4,0],["boss_kraken",4,1],["boss_schmugglerkoenigin",4,2],["boss_sahuaginbaron",4,3],["boss_sturmhexe",4,4],["boss_gezeitenfuerst",4,5],["boss_alle_mb",4,6],["troph_alle_mb",4,7],["ach2_mb",4,8],["set_mb",4,9],["boss_rostkoenig",18,0],["boss_felsenwurm",18,1],["boss_eisenwaechter",18,2],["boss_thain",18,3],["boss_kriegsherr",18,4],["boss_glutschlund",18,5],["boss_alle_zt",18,6],["troph_alle_zt",18,7],["troph_kronen_zt",18,8],["set_zt",18,9],["boss_hofnarr",6,0],["boss_winterfuerst",6,1],["boss_winterhirsch",6,2],["boss_baerengeist",6,3],["boss_weissedrachin",6,4],["boss_uralter_remorhaz",6,5],["boss_alle_wh",6,6],["troph_alle_wh",6,7],["ach2_wh",6,8],["set_wh",6,9],["boss_sporenfuerst",5,0],["boss_pilzkoloss",5,1],["boss_klingenmeisterin",5,2],["boss_lolthpriesterin",5,3],["boss_gedankenschinder",5,4],["boss_aeltestenhirn",5,5],["boss_alle_ud",5,6],["troph_alle_ud",5,7],["ud_kopf_frei",5,8],["set_ud",5,9],["boss_h_bw_nixenhexe_morwen",7,0],["boss_h_bw_der_seewachter",7,1],["boss_h_bw_der_alte_bar",7,2],["boss_h_bw_wolfsfurst_fenrik",7,3],["boss_h_bw_ghul_baron",7,4],["boss_h_bw_der_ausgestoene_bruder",7,5],["boss_alle_bw",7,6],["troph_alle_bw",7,7],["ach2_bw",7,8],["set_bw",7,9],["boss_h_ab_der_archivar_der_flamme",8,0],["boss_h_ab_grimoire_golem",8,1],["boss_h_ab_prufer_valdemar",8,2],["boss_h_ab_doppelganger_prufling",8,3],["boss_h_ab_der_gartner_der_blauen_flamme",8,4],["boss_h_ab_phonix_wachter",8,5],["boss_alle_ab",8,6],["troph_alle_ab",8,7],["ach2_ab",8,8],["set_ab",8,9],["boss_h_dh_sturmpriester_aldric",2,0],["boss_h_dh_gewitterwyrm",2,1],["boss_h_dh_schmiedemeisterin_kharn",2,2],["boss_h_dh_der_donnernde_amboss",2,3],["boss_h_dh_torwachter_der_stunde",2,4],["boss_h_dh_sturmvater_avatar",2,5],["boss_alle_dh",2,6],["troph_alle_dh",2,7],["ach2_dh",2,8],["set_dh",2,9],["boss_5",-1,17],["boss_15",-1,15],["boss_3x",-1,16],["troph_3",-1,91],["troph_alle_lk",-1,99],["ach2_lk",-1,6],["boss_legendaer",-1,36],["boss_ausruestung",-1,33],["legendaer",-1,44],["set_2",-1,64],["set_4",-1,65],["set_lk",-1,82],["set_im",-1,80],["set_fw",-1,78],["set_ds",-1,74],["set_sm",-1,87],["set_alle",-1,67],["set_fund",-1,77],["truhe_12",-1,109],["verkauf_1000",-1,111],["mimic",-1,49],["mp_woche",-1,112],["mp_live",-1,113]],"achLegM":[1,2,3,4,5,6,7,8,9,17,18]};
-  // Layout 509c497d (30.12.): neuer Block p<Modulnr> (PersBlock = Persoenlichkeits-KI je Figur, 292 Byte Nutzdaten); alle anderen Strukturen unveraendert gegenueber ba5e2c90
-  BX2D.lays = ["ba5e2c90", "509c497d"]; BX2D.layout.sizes.PersonaState = 252; BX2D.layout.sizes.PersBlock = 292;
-  BX2D.layout.structs.PersonaState = [["ver","uint8_t",0,1,1],["last","uint8_t",1,1,1],["rep","uint8_t",2,1,1],["loc","uint8_t",3,1,1],["askOpen","uint8_t",4,1,1],["advActive","uint8_t",5,1,1],["evId","uint8_t",6,1,1],["evBonus","uint8_t",7,1,1],["reqCool","uint8_t",8,1,1],["storyN","uint8_t",9,1,1],["notrufKind","uint8_t",10,1,1],["notrufN","uint8_t",11,1,1],["notrufCool","uint8_t",12,1,1],["pad2","uint8_t",13,1,1],["helpPart","uint16_t",14,2,2],["acc","uint16_t",16,2,2],["dec","uint16_t",18,2,2],["cntAlone","uint16_t",20,2,2],["cntHilfe","uint16_t",22,2,2],["cntEssen","uint16_t",24,2,2],["cntTalk","uint16_t",26,2,2],["haven","int16_t",28,2,2],["lastSpoke","uint32_t",32,4,4],["rng","uint32_t",36,4,4],["story","uint8_t",40,6,1],["gesell","float",48,4,4],["ehre","float",52,4,4],["trait","float",56,20,4],["habit","float",76,176,4]]; BX2D.layout.structs.PersBlock = [["ver","uint16_t",0,2,2],["gehN","uint8_t",2,1,1],["pad0","uint8_t",3,1,1],["pers","PersonaState",4,252,252],["gehFig","uint8_t",256,8,1],["gehStory","uint8_t",264,8,1],["bekannt","uint8_t",272,16,1],["lastMeet","uint32_t",288,4,4]];
+  // Layout 509c497d (30.12.): neuer Block p<Modulnr> (PersBlock = Persoenlichkeits-KI je Figur, 292 Byte Nutzdaten; ab b11be45b 516 Byte); alle anderen Strukturen unveraendert gegenueber ba5e2c90
+  // Layout b11be45b (30.12., Spielstil): PersBlock waechst auf 516 Byte, hinten (ab 292) die Spielstil-Zaehler PersStil (224 Byte); 509c497d bleibt lesbar (Block 292 Byte, Spielstil = 0)
+  BX2D.lays = ["ba5e2c90", "509c497d", "b11be45b"]; BX2D.layout.sizes.PersonaState = 252; BX2D.layout.sizes.PersBlock = 516; BX2D.layout.sizes.PersStil = 224;
+  BX2D.layout.structs.PersStil = [["curDay1","uint16_t",0,2,2],["lastOpen1","uint16_t",2,2,2],["awayFav","uint16_t",4,2,2],["fav1","uint8_t",6,1,1],["curBio1","uint8_t",7,1,1],["ctr","uint8_t",8,140,1],["bioT","uint16_t",148,48,2],["arr","int8_t",196,5,1],["sb","int8_t",201,11,1],["gx","int8_t",212,1,1],["ex","int8_t",213,1,1],["hx","int8_t",214,1,1],["ox","int8_t",215,1,1],["tz","int8_t",216,1,1],["askP","int8_t",217,1,1],["askV","uint8_t",218,1,1],["flags","uint8_t",219,1,1],["away","uint8_t",220,1,1],["pad","uint8_t",221,3,1]];
+  BX2D.layout.structs.PersonaState = [["ver","uint8_t",0,1,1],["last","uint8_t",1,1,1],["rep","uint8_t",2,1,1],["loc","uint8_t",3,1,1],["askOpen","uint8_t",4,1,1],["advActive","uint8_t",5,1,1],["evId","uint8_t",6,1,1],["evBonus","uint8_t",7,1,1],["reqCool","uint8_t",8,1,1],["storyN","uint8_t",9,1,1],["notrufKind","uint8_t",10,1,1],["notrufN","uint8_t",11,1,1],["notrufCool","uint8_t",12,1,1],["pad2","uint8_t",13,1,1],["helpPart","uint16_t",14,2,2],["acc","uint16_t",16,2,2],["dec","uint16_t",18,2,2],["cntAlone","uint16_t",20,2,2],["cntHilfe","uint16_t",22,2,2],["cntEssen","uint16_t",24,2,2],["cntTalk","uint16_t",26,2,2],["haven","int16_t",28,2,2],["lastSpoke","uint32_t",32,4,4],["rng","uint32_t",36,4,4],["story","uint8_t",40,6,1],["gesell","float",48,4,4],["ehre","float",52,4,4],["trait","float",56,20,4],["habit","float",76,176,4]]; BX2D.layout.structs.PersBlock = [["ver","uint16_t",0,2,2],["gehN","uint8_t",2,1,1],["pad0","uint8_t",3,1,1],["pers","PersonaState",4,252,252],["gehFig","uint8_t",256,8,1],["gehStory","uint8_t",264,8,1],["bekannt","uint8_t",272,16,1],["lastMeet","uint32_t",288,4,4],["stil","PersStil",292,224,224]];
   const BX2 = (() => {
     const D = BX2D, ST = D.layout.structs, F = {};
     Object.keys(ST).forEach(n => { F[n] = {}; ST[n].forEach(f => { F[n][f[0]] = f; }); });
@@ -15738,6 +16351,10 @@ const BD = (() => {
       const q = persSub(b); if (gt(q, "ver") !== 1) return null; const a = (n, k) => { const r = []; for (let i = 0; i < k; i++) r.push(gt(q, n, i)); return r; };
       const pers = {}; PERS_SCALAR.forEach(n => { pers[n] = gt(q, n); }); pers.story = a("story", 6); pers.trait = a("trait", 5); pers.habit = []; for (let i = 0; i < 11; i++) pers.habit.push([0, 1, 2, 3].map(j => gt(q, "habit", i * 4 + j)));
       pers.lastSpoke = 0; pers.helpPart = 0; pers.haven = 0;
+      { const sq = mk("PersStil", b.u.subarray(292, 516), b.nr, b.ver, b.teil), has = !b.short || b.short >= 516, g = (n, i) => has ? gt(sq, n, i) : 0, st = { ctr: [], bioT: [], arr: [], sb: [] };
+        ["curDay1", "lastOpen1", "awayFav", "fav1", "curBio1", "gx", "ex", "hx", "ox", "tz", "askP", "askV", "flags", "away"].forEach(n => { st[n] = g(n); });
+        for (let d = 0; d < 7; d++) { const r = []; for (let k = 0; k < 20; k++) r.push(g("ctr", d * 20 + k)); st.ctr.push(r); }
+        for (let i = 0; i < 24; i++) st.bioT.push(g("bioT", i)); for (let i = 0; i < 5; i++) st.arr.push(g("arr", i)); for (let i = 0; i < 11; i++) st.sb.push(g("sb", i)); pers.stil = st; }
       const ba = (n, k) => { const r = []; for (let i = 0; i < k; i++) r.push(gt(b, n, i)); return r; };
       return { pers, meta: { gehN: gt(b, "gehN"), gehFig: ba("gehFig", 8), gehStory: ba("gehStory", 8), bekannt: ba("bekannt", 16), lastMeet: gt(b, "lastMeet") } };
     }
@@ -15747,6 +16364,10 @@ const BD = (() => {
       for (let i = 0; i < 11; i++) for (let j = 0; j < 4; j++) pt(q, "habit", i * 4 + j, +((P.habit || [])[i] || [])[j] || 0);
       pt(b, "ver", 0, 1); pt(b, "gehN", 0, M.gehN | 0); (M.gehFig || []).slice(0, 8).forEach((v, i) => pt(b, "gehFig", i, v | 0)); (M.gehStory || []).slice(0, 8).forEach((v, i) => pt(b, "gehStory", i, v | 0));
       (M.bekannt || []).slice(0, 16).forEach((v, i) => pt(b, "bekannt", i, v | 0)); pt(b, "lastMeet", 0, M.lastMeet >>> 0);
+      if (b.u.length >= 516 && P.stil) { const sq = mk("PersStil", b.u.subarray(292, 516), b.nr, b.ver, b.teil), st = P.stil;   // Spielstil (nur Layout b11be45b)
+        ["curDay1", "lastOpen1", "awayFav", "fav1", "curBio1", "gx", "ex", "hx", "ox", "tz", "askP", "askV", "flags", "away"].forEach(n => pt(sq, n, 0, st[n] | 0));
+        for (let d = 0; d < 7; d++) for (let k = 0; k < 20; k++) pt(sq, "ctr", d * 20 + k, ((st.ctr || [])[d] || [])[k] | 0);
+        for (let i = 0; i < 24; i++) pt(sq, "bioT", i, (st.bioT || [])[i] | 0); for (let i = 0; i < 5; i++) pt(sq, "arr", i, (st.arr || [])[i] | 0); for (let i = 0; i < 11; i++) pt(sq, "sb", i, (st.sb || [])[i] | 0); }
     }
     function applyPers(P, key) { const b = P.blocks[key]; if (!b) return false; const r = persRead(b); if (!r) return false; S.pers = r.pers; S.persMeta = r.meta; return true; }
     // Vormerken: Bloecke merken, danach Seite neu laden. Rueckgabe: Hinweistext
@@ -15827,7 +16448,7 @@ const BD = (() => {
         if (b) { exportFig(b, CID, S, k); if (typeof HOME !== "undefined") { dgWrite(b, HOME, dgGet(HOME)); if (P.blocks.a64) BX_ADB.forEach((c, i) => { if (i) dgWrite(P.blocks.a64, c, dgGet(c)); }); } done.push(CID); pt(k, "actChar", 0, b.nr); if (P.blocks.a64 && typeof HOME !== "undefined") { const a = P.blocks.a64, ix = S.biom === HOME || !S.biom ? 0 : BX_ADB.indexOf(S.biom); if (ix >= 0) { pt(a, "biom", 0, ix); pt(a, "visited", 0, gt(a, "visited") | (1 << ix)); } }
         if (P.blocks.a64) exportDex(P.blocks.a64, D.biome.filter(x => x[1] === 64), S); } }
       // Persoenlichkeit (nur Layout 509c497d): Stand der gespielten Figur in p<Nr>; fehlt der Block im Buddy, wird er angelegt, sobald die KI in der App gelaufen ist
-      if (P.man.lay === "509c497d" && S.pers && S.pers.ver === 1) { const pk = "p" + FIGUREN[CID].nr; let pb = P.blocks[pk]; if (!pb) { pb = mk("PersBlock", new Uint8Array(D.layout.sizes.PersBlock), FIGUREN[CID].nr, 1, "P"); P.blocks[pk] = pb; P.order.push(pk); } persWrite(pb, S.pers, S.persMeta); }
+      if ((P.man.lay === "509c497d" || P.man.lay === "b11be45b") && S.pers && S.pers.ver === 1) { const pk = "p" + FIGUREN[CID].nr, full = P.man.lay === "b11be45b"; let pb = P.blocks[pk]; if (!pb) { pb = mk("PersBlock", new Uint8Array(full ? D.layout.sizes.PersBlock : 292), FIGUREN[CID].nr, 1, "P"); P.blocks[pk] = pb; P.order.push(pk); } else if (!full && pb.u.length > 292) { pb.u = pb.u.slice(0, 292); pb.dv = new DataView(pb.u.buffer); } persWrite(pb, S.pers, S.persMeta); }
       const out = {}; P.order.forEach(key => { const b = P.blocks[key]; out[key] = b ? pack(b) : P.foreign[key]; });
       return { parts: out, order: P.order, figs: done, man: P.man };
     }
