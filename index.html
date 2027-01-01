@@ -479,6 +479,12 @@ kbd { font-family: var(--f-pixel); font-size: 12px; border: 1px solid #444b45; b
           <button id="stepManB">Schritte melden</button>
           <span class="note" id="stepManMsg" style="width:100%;margin:4px 0 0">Ohne Health-Anbindung (Web-App): Zählerstand vom Handy eintragen, die Zahl für heute insgesamt.</span>
         </div>
+        <div class="proto" id="uhrMan" style="margin:6px 0" hidden>
+          <span class="tag">Uhr</span>
+          <input id="uhrCode" type="text" maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Code von der Uhr" style="width:12em">
+          <button id="uhrB">Uhr koppeln</button>
+          <span class="note" id="uhrMsg" style="width:100%;margin:4px 0 0">Amazfit-Uhr: In „Maya Sync“ auf der Uhr steht ein Code. Einmal hier eintragen, dann holt die Web-App die Schritte selbst ab.</span>
+        </div>
         <p class="note testonly">Bei 1× (Echtzeit, Standard) läuft die Spieluhr mit der echten Uhrzeit, auch während der Kämpfe und wenn die Seite zu ist: Beim Öffnen werden bis zu 48 Stunden nachgeholt (wie auf dem C3 mit Handy). Gasthaus und Kurze Rast wirken dann sofort, ohne die Uhr vorzustellen. Bei 60× ist eine Spielstunde eine echte Minute, bei 600× sechs Sekunden; dort steht die Spieluhr wie bisher, solange die Seite zu ist. Die Grafik sind Discos fertige Sprites aus der Pipeline (Laufen nach links echt gedreht, nicht gespiegelt). Stufe 2 (Hainritter) hat jetzt eigene Sprites; Stufen 3 und 4 zeigen bis dahin den Hainritter mit Aura und Effekten. Oben in der Leiste steht die echte Uhrzeit (weiß, mit Zifferblatt), unten in der Statuszeile die Spielzeit. Ein neues Spiel startet bei 60× und 600× um 9 Uhr morgens. Der Spielstand bleibt in diesem Browser gespeichert, für jeden Charakter getrennt. Malleus Tempus (Zwergen-Kleriker der Sturmdomäne) ist ein Alternativ-Charakter: Seine Sprites sind Platzhalter aus Sebastians Bild, bis die ChatGPT-Blätter da sind; nach links schaut er deshalb noch nicht. Malleus lebt in den Zwergentunneln von Eisenhall statt im Hain (über „Reisen“ im Menü kann er in den Hain und zurück): eigene Monster, Dungeons (Stollen, Ahnengruft, Grauzwergen-Feste) und Bosse; deren Sprites kommen aus den ChatGPT-Blättern P bis U. Helena (Waldelfe, Druidin im Zirkel der Sterne) ist der dritte Charakter: Bis ihre ChatGPT-Blätter da sind, zeigt sie die Frames der alten Deskbuddy-Helena mit Eule auf der linken Schulter und Stab als Platzhalter. Elzora (Drow, Warlock mit Pakt des Buches) lebt im Underdark, nur sie kommt hinein: ewige Nacht mit Leuchtpilzen, Drow, Gedankenschindern und eigenen Dungeons (Pilzwald, Drow-Außenposten, Illithiden-Kolonie); dort wirft manch ein Gegner eine Kugel der Dunkelheit (2 Züge Nachteil, Faerzress-Licht schützt), und jede dritte Rast wird gestört. Ihre Sprites sind Platzhalter aus Sebastians Bild, bis die ChatGPT-Blätter da sind. Brannoc Schmetterdorn (Fee mit Schmetterlingsflügeln, Barbar auf dem Pfad der Wilden Magie) lebt im Winterhof, nur er kommt hinein: ewiger Winter am Feenhof mit Eispalast, Raureifhain und Gletscherhöhle. Schütteln löst im Kampf seinen Kampfrausch aus (mehr Schaden, halber Schaden von Gegnern). Auch seine Sprites und die Winterhof-Monster sind Platzhalter, bis die ChatGPT-Blätter da sind.</p>
       </section>
     </div>
@@ -14763,6 +14769,42 @@ window.bmSteps = n => { n = Math.floor(+n) || 0; if (S.pause) { S.pHi = Math.max
     msg.textContent = "Gemeldet: " + S.stepsToday.toLocaleString("de-DE") + " Schritte heute (+" + (S.stepsToday - before).toLocaleString("de-DE") + ")."; inp.value = "";
     log("Schritte manuell gemeldet: " + S.stepsToday.toLocaleString("de-DE") + " heute.");
   });
+})();
+(function () {   // Schritte von der Amazfit-Uhr ueber den Briefkasten-Dienst (iPhone/Web-App, 1.1.2027)
+  const box = document.getElementById("uhrMan"), inp = document.getElementById("uhrCode"), btn = document.getElementById("uhrB"), msg = document.getElementById("uhrMsg");
+  if (!box) return;
+  if (window.BmNative && window.BmNative.sync && !window.BmNative.web && !/[?&]manuell/.test(location.search)) return;
+  box.hidden = false;
+  const DIENST = "https://buddymon-schritte.netlify.app/schritte", KEY = "buddymon-uhrcode";
+  let code = "", busy = false;
+  try { code = localStorage.getItem(KEY) || ""; } catch (e) {}
+  const merken = c => { code = c; try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch (e) {} inp.value = c; btn.textContent = c ? "Jetzt abrufen" : "Uhr koppeln"; };
+  async function abrufen() {
+    if (!code || busy) return;
+    busy = true;
+    try {
+      const r = await fetch(DIENST + "?code=" + code, { cache: "no-store" });
+      if (r.status === 404) { msg.textContent = "Noch nichts von der Uhr angekommen. Auf der Uhr „Maya Sync“ öffnen und senden."; return; }
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json(), um = new Date(d.now * 1000);
+      const zeit = um.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      if (um.toDateString() !== new Date().toDateString()) { msg.textContent = "Letzte Meldung der Uhr ist vom " + um.toLocaleDateString("de-DE") + ". Auf der Uhr neu senden."; return; }
+      const vorher = S.stepsToday; window.bmSteps(d.steps);
+      msg.textContent = "Uhr: " + Number(d.steps).toLocaleString("de-DE") + " Schritte, Stand " + zeit + " Uhr." + (S.pause ? " " + N + " ist eingefroren." : "");
+      if (S.stepsToday > vorher) log("Schritte von der Uhr: " + S.stepsToday.toLocaleString("de-DE") + " heute.");
+    } catch (e) { msg.textContent = "Kein Kontakt zum Schritt-Dienst. Bitte Internet prüfen."; }
+    finally { busy = false; }
+  }
+  btn.addEventListener("click", () => {
+    const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!c) { merken(""); msg.textContent = "Uhr entkoppelt."; return; }
+    if (!/^[A-HJ-NP-Z2-9]{10}$/.test(c)) { msg.textContent = "Der Code hat 10 Zeichen, genau wie auf der Uhr."; return; }
+    merken(c); abrufen();
+  });
+  merken(code);
+  setTimeout(abrufen, 3000);
+  setInterval(() => { if (!document.hidden) abrufen(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(abrufen, 1500); });
 })();
 document.getElementById("steps").addEventListener("click", () => { if (S.pause) return; S.stepsToday += 1000; log("Handy meldet " + S.stepsToday.toLocaleString("de-DE") + " Schritte heute."); updateSheet(); save(); });
 document.getElementById("testRest").addEventListener("click", () => { if (S.pause) return; if (!S.rest) { say("Keine Rast läuft."); return; } S.rest = Date.now() - 1; tick(); });
